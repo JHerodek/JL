@@ -1,13 +1,13 @@
 # Identidade visual do LJ
 
-Logo em traço: perfis dos dois cachorros do casal, um de frente para o outro, com um coração entre os focinhos. Desenhado à mão em SVG com as marcas de cada um vistas na foto (à esquerda o de pelo duro: orelha dobrada, sobrancelha arrepiada, barba e língua de fora; à direita o de pelo longo: orelha voando, sorriso aberto e juba). Só contornos externos.
+Logo fornecido pelo usuário: as duas cachorras do casal em traço, de frente uma para a outra, com um coração vermelho entre elas.
 
 | Arquivo | Uso |
 |---|---|
-| `logo-lines.svg` | Fonte editável do logo (traço `#B23A5B`) |
-| `adaptive-foreground.svg` | Fonte do primeiro plano do ícone adaptativo (reduzido à área segura, traço mais grosso) |
-| `icon.png` | Ícone 1024×1024 com fundo `#FFF4EC` (`expo.icon`) |
-| `adaptive-icon.png` | Primeiro plano transparente do ícone adaptativo Android (`expo.android.adaptiveIcon.foregroundImage`, com `backgroundColor: "#FFF4EC"`) |
-| `splash-icon.png` | Logo transparente para a splash screen |
+| `logo-original.jpg` | Imagem original recebida (mockup com o quadrado branco e a sombra; não usar direto no app) |
+| `logo-art.png` | Só o desenho, com fundo transparente, extraído do original |
+| `icon.png` | Ícone 1024×1024 com fundo branco (`expo.icon`) |
+| `adaptive-icon.png` | Primeiro plano transparente do ícone adaptativo Android, reduzido à área segura (`expo.android.adaptiveIcon.foregroundImage`, com `backgroundColor: "#FFFFFF"`) |
+| `splash-icon.png` | Desenho transparente para a splash screen |
 
-Para regerar os PNGs depois de editar os SVGs, renderize-os em 1024×1024 (ex.: Playwright ou Inkscape).
+O original é um JPEG de 1024 px; o desenho tem cerca de 690 px de largura e foi ampliado para o `icon.png`. Para um ícone mais nítido, substitua o original por uma versão maior ou vetorial e regere os PNGs.

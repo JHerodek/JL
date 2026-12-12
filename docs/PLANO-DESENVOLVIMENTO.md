@@ -114,7 +114,8 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 - [ ] **F1-T05** — Criar o app Expo com Expo Router, telas de pareamento e chat de texto (P0, 1.5d, depende de: F1-T04)
   - Arquivos: `apps/mobile/` (template Expo TypeScript, `app/`, `src/api/`, `src/realtime/`, `src/strings.ts`), jest-expo configurado.
-  - Ícone e splash: usar `assets/brand/` (ver `assets/brand/README.md`): `icon.png`, `adaptive-icon.png` com fundo `#FFF4EC` e `splash-icon.png`, copiados para `apps/mobile/assets/` e referenciados no `app.config.ts`.
+  - Nome exibido no celular: **LJ** (`expo.name`).
+  - Ícone e splash: usar `assets/brand/` (ver `assets/brand/README.md`): `icon.png`, `adaptive-icon.png` com fundo `#FFFFFF` e `splash-icon.png`, copiados para `apps/mobile/assets/` e referenciados no `app.config.ts`.
   - Comportamento: parear, guardar o token em `expo-secure-store`, abas (Mensagens, Dia a dia, Desenho, Mapa, com as não implementadas vazias), chat de texto com fila offline e reconexão.
   - Aceite: `npm test -w apps/mobile` cobre a fila offline e o cliente de API; `npm run typecheck` passa. Checklist manual no PR: parear dois aparelhos e trocar mensagens.
 
