@@ -71,7 +71,7 @@ flowchart LR
 - Biblioteca de criptografia e troca de chaves da área +18 (F3-T01).
 - Biblioteca do widget Android (F4-T04).
 - Histórico de localização: guardar ou só a última posição (F5-T02).
-- ORM/migrações do SQLite (F1-T02).
+- ~~ORM/migrações do SQLite (F1-T02).~~ Decidido em F1-T02: better-sqlite3 + migrações SQL próprias (ver "Decisões tomadas").
 
 ## 4. Fases e marcos
 
@@ -97,7 +97,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `package.json` (workspaces `apps/*`, `packages/*`; scripts `test`, `lint`, `typecheck`, `build`), `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.env.example`, `packages/shared/` (package com `src/index.ts` e um teste), `README.md` curto.
   - Aceite: `npm install && npm run lint && npm run typecheck && npm test` passam na raiz. Atualizar a tabela "Comandos" do `CLAUDE.md` tirando "não verificados" dos comandos que agora existem.
 
-- [ ] **F1-T02** — Criar o servidor Fastify com `/health`, conexão SQLite e sistema de migrações (P0, 1d, depende de: F1-T01)
+- [x] **F1-T02** — Criar o servidor Fastify com `/health`, conexão SQLite e sistema de migrações (P0, 1d, depende de: F1-T01)
   - Arquivos: `apps/server/` (`src/app.ts`, `src/server.ts`, `src/db/`, `src/db/migrations/`), scripts `dev`, `build`, `start`, `migrate`.
   - Dúvida a perguntar: "F1-T02: como gerenciar o SQLite e as migrações?" Opções: "better-sqlite3 + migrações SQL próprias (Recomendado): mais leve, sem dependência pesada" / "Drizzle ORM + drizzle-kit: tipos gerados, mais dependências" / "Kysely + migrações do Kysely: query builder tipado, meio-termo".
   - Aceite: `npm test -w apps/server` cobre `GET /health` (200) e a aplicação das migrações num banco temporário; `npm run build -w apps/server` passa.
@@ -248,6 +248,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | Data | ID da tarefa | Pergunta | Escolha |
 |---|---|---|---|
 | 2026-12-12 | F1-T01 | Em qual branch publicar cada tarefa? | `feat/<ID>-<slug>` empilhada, uma branch e um PR draft por tarefa |
+| 2026-12-12 | F1-T02 | Como gerenciar o SQLite e as migrações do servidor? | better-sqlite3 + migrações SQL próprias (arquivos `.sql` numerados, sem ORM) |
 
 ## 7. Estratégia de testes
 
