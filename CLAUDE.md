@@ -11,14 +11,14 @@ App privado de casal (só dois usuários, sem fins comerciais): dia a dia compar
 
 ## Comandos
 
-Verificados: instalar, testes, lint, tipos, formatação, servidor (dev, build, start, migrações). O app ainda **não existe**: chega em F1-T05, e o deploy em F1-T06; até lá, esses comandos estão não verificados.
+Verificados: instalar, testes, lint, tipos, formatação, servidor (dev, build, start, migrações) e app (testes e typecheck; abrir no celular é checklist manual). O deploy chega em F1-T06; até lá, o comando de deploy não existe.
 
 | Ação | Comando |
 |---|---|
 | Instalar | `npm install` |
 | Servidor (dev) | `npm run dev -w apps/server` |
 | Migrações do servidor | `npm run migrate -w apps/server` |
-| App (dev) | `npm run start -w apps/mobile` (não existe ainda: F1-T05) |
+| App (dev) | `npm run start -w apps/mobile` (precisa de `EXPO_PUBLIC_API_URL`, ver `.env.example`) |
 | Testes | `npm test` (Vitest no servidor, jest-expo no app) |
 | Lint | `npm run lint` |
 | Tipos | `npm run typecheck` |
