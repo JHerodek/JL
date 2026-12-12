@@ -1,0 +1,30 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.apk
+*.aab
+
+# Segredos e assinatura
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+google-services.json
+
+# Dados locais
+data/
+uploads/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Claude Code (local)
+CLAUDE.local.md
+.claude/settings.local.json
