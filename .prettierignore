@@ -1,0 +1,6 @@
+# Prosa e configuração do Claude: fora da formatação automática para não reescrever o texto do projeto.
+.claude/
+docs/
+assets/
+CLAUDE.md
+package-lock.json

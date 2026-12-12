@@ -11,17 +11,18 @@ App privado de casal (só dois usuários, sem fins comerciais): dia a dia compar
 
 ## Comandos
 
-Ainda não existem: são criados na tarefa F1-T01. Até lá, todos estão **não verificados**.
+Criados na F1-T01 e verificados: instalar, testes (hoje só `packages/shared`), lint, tipos e formatação. Os demais ainda **não existem** e chegam em F1-T02 (servidor), F1-T05 (app) e F1-T06 (deploy); até lá, estão não verificados.
 
 | Ação | Comando |
 |---|---|
 | Instalar | `npm install` |
-| Servidor (dev) | `npm run dev -w apps/server` |
-| App (dev) | `npm run start -w apps/mobile` |
+| Servidor (dev) | `npm run dev -w apps/server` (não existe ainda: F1-T02) |
+| App (dev) | `npm run start -w apps/mobile` (não existe ainda: F1-T05) |
 | Testes | `npm test` (Vitest no servidor, jest-expo no app) |
 | Lint | `npm run lint` |
 | Tipos | `npm run typecheck` |
-| Build do servidor | `npm run build -w apps/server` |
+| Formatação | `npm run format:check` |
+| Build do servidor | `npm run build -w apps/server` (não existe ainda: F1-T02) |
 | APK | só fora da nuvem; veja a skill `/build-apk` |
 
 ## Mapa da arquitetura (planejado)
@@ -37,7 +38,7 @@ docs/            plano de desenvolvimento
 ## Ambiente do Claude
 
 - Roda na nuvem (web), sem Android SDK, emulador ou celular. Não tente gerar APK nem rodar o app no aparelho: deixe isso em checklist para o usuário.
-- Repositório: `JHerodek/JL` (privado). O `gh` precisa estar autenticado para abrir PRs.
+- Repositório: `JHerodek/JL` (privado). Na nuvem, GitHub só pela API REST (`gh api`); `gh pr create` e afins falham. Veja `.claude/rules/github-api.md`.
 
 ## Regras invioláveis
 
@@ -56,6 +57,7 @@ docs/            plano de desenvolvimento
 - `.claude/rules/api-conventions.md`: REST e eventos Socket.IO
 - `.claude/rules/privacy.md`: privacidade, área +18 e localização
 - `.claude/rules/asking-questions.md`: protocolo de dúvidas
+- `.claude/rules/github-api.md`: PRs e issues pela API REST
 
 ## Git
 
