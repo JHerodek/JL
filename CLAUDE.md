@@ -37,7 +37,7 @@ docs/            plano de desenvolvimento
 ## Ambiente do Claude
 
 - Roda na nuvem (web), sem Android SDK, emulador ou celular. Não tente gerar APK nem rodar o app no aparelho: deixe isso em checklist para o usuário.
-- Repositório: `JHerodek/JL` (privado). O `gh` precisa estar autenticado para abrir PRs.
+- Repositório: `JHerodek/JL` (privado). Na nuvem, GitHub só pela API REST (`gh api`); `gh pr create` e afins falham. Veja `.claude/rules/github-api.md`.
 
 ## Regras invioláveis
 
@@ -56,6 +56,7 @@ docs/            plano de desenvolvimento
 - `.claude/rules/api-conventions.md`: REST e eventos Socket.IO
 - `.claude/rules/privacy.md`: privacidade, área +18 e localização
 - `.claude/rules/asking-questions.md`: protocolo de dúvidas
+- `.claude/rules/github-api.md`: PRs e issues pela API REST
 
 ## Git
 
