@@ -107,7 +107,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: o primeiro aparelho cria o casal e recebe um código de pareamento (uso único, expira em 10 min); o segundo entra com o código. Depois disso, novos pareamentos são recusados. Tokens aleatórios guardados como hash; rate limit nas rotas de pareamento.
   - Aceite: testes cobrem criar casal, parear o segundo, recusar o terceiro, código expirado, rota protegida sem token (401) e com token (200).
 
-- [ ] **F1-T04** — Gateway Socket.IO autenticado e mensagens de texto persistidas (P0, 1d, depende de: F1-T03)
+- [x] **F1-T04** — Gateway Socket.IO autenticado e mensagens de texto persistidas (P0, 1d, depende de: F1-T03)
   - Arquivos: `apps/server/src/realtime/`, `apps/server/src/messages/`, migração `messages`, `packages/shared/src/events.ts`.
   - Comportamento: `message:new` com id gerado no cliente e acknowledgement; `GET /api/v1/messages?after=<id>` para recuperar o que foi perdido; `message:read`.
   - Aceite: teste com dois `socket.io-client`: A envia e B recebe; reenvio com o mesmo id não duplica; conexão sem token é recusada.
