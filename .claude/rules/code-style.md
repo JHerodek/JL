@@ -10,3 +10,4 @@ O que as ferramentas não cobrem:
 - Código, identificadores e mensagens de log em inglês; textos da interface em português do Brasil, centralizados num arquivo de strings.
 - Servidor leve: a máquina tem ~1 GB de RAM. Antes de adicionar uma dependência pesada (ORM completo, transcodificação de vídeo no servidor), pergunte.
 - Sem estado global mutável no servidor além do gateway Socket.IO; o estado durável fica no SQLite.
+- Interface: cores, fontes e componentes seguem `docs/DESIGN.md` (tokens em `apps/mobile/src/theme/`, nunca cor solta em componente, nunca branco puro). A área +18 usa o tema invertido.
