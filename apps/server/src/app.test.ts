@@ -22,7 +22,7 @@ describe('GET /health', () => {
   it('responde 200 quando o banco está acessível', async () => {
     db = openDatabase(':memory:');
     runMigrations(db);
-    app = buildApp({ db, logger: false });
+    app = await buildApp({ db, logger: false });
 
     const response = await app.inject({ method: 'GET', url: '/health' });
 
@@ -33,7 +33,7 @@ describe('GET /health', () => {
   it('responde 503 quando o banco não responde', async () => {
     db = openDatabase(':memory:');
     runMigrations(db);
-    app = buildApp({ db, logger: false });
+    app = await buildApp({ db, logger: false });
     db.close();
 
     const response = await app.inject({ method: 'GET', url: '/health' });

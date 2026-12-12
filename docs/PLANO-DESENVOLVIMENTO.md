@@ -102,7 +102,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F1-T02: como gerenciar o SQLite e as migrações?" Opções: "better-sqlite3 + migrações SQL próprias (Recomendado): mais leve, sem dependência pesada" / "Drizzle ORM + drizzle-kit: tipos gerados, mais dependências" / "Kysely + migrações do Kysely: query builder tipado, meio-termo".
   - Aceite: `npm test -w apps/server` cobre `GET /health` (200) e a aplicação das migrações num banco temporário; `npm run build -w apps/server` passa.
 
-- [ ] **F1-T03** — Pareamento dos dois aparelhos e autenticação por token (P0, 1d, depende de: F1-T02)
+- [x] **F1-T03** — Pareamento dos dois aparelhos e autenticação por token (P0, 1d, depende de: F1-T02)
   - Arquivos: `apps/server/src/auth/`, migração `users`/`devices`/`tokens`, `packages/shared/src/auth.ts`.
   - Comportamento: o primeiro aparelho cria o casal e recebe um código de pareamento (uso único, expira em 10 min); o segundo entra com o código. Depois disso, novos pareamentos são recusados. Tokens aleatórios guardados como hash; rate limit nas rotas de pareamento.
   - Aceite: testes cobrem criar casal, parear o segundo, recusar o terceiro, código expirado, rota protegida sem token (401) e com token (200).

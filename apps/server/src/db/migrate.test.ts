@@ -32,8 +32,10 @@ describe('runMigrations', () => {
   it('aplica as migrações do projeto num banco temporário', () => {
     const ran = runMigrations(db);
 
-    expect(ran).toEqual(['0001_base']);
-    expect(tableNames(db)).toEqual(expect.arrayContaining(['app_meta', 'schema_migrations']));
+    expect(ran).toEqual(['0001_base', '0002_auth']);
+    expect(tableNames(db)).toEqual(
+      expect.arrayContaining(['app_meta', 'schema_migrations', 'couples', 'users', 'tokens']),
+    );
   });
 
   it('não reaplica migrações já registradas', () => {
@@ -43,7 +45,7 @@ describe('runMigrations', () => {
     const row = db
       .prepare<[], { total: number }>('SELECT COUNT(*) AS total FROM schema_migrations')
       .get();
-    expect(row?.total).toBe(1);
+    expect(row?.total).toBe(2);
   });
 
   it('desfaz a migração que falha e mantém as anteriores', () => {

@@ -8,7 +8,7 @@ async function main(): Promise<void> {
   const db = openDatabase(config.databasePath);
   runMigrations(db);
 
-  const app = buildApp({ db });
+  const app = await buildApp({ db });
 
   const shutdown = async (): Promise<void> => {
     await app.close();
