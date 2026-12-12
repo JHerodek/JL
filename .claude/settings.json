@@ -33,12 +33,7 @@
       "Bash(git push -u origin feat/*)",
       "Bash(git push -u origin fix/*)",
       "Bash(git push -u origin chore/*)",
-      "Bash(gh auth status)",
-      "Bash(gh pr create *)",
-      "Bash(gh pr list *)",
-      "Bash(gh pr view *)",
-      "Bash(gh pr diff *)",
-      "Bash(gh issue view *)"
+      "Bash(gh api repos/JHerodek/JL*)"
     ],
     "deny": [
       "Bash(git push --force *)",
@@ -52,7 +47,9 @@
       "Bash(scp *)",
       "Bash(rsync *)",
       "Bash(sftp *)",
-      "Bash(aws *)"
+      "Bash(aws *)",
+      "Bash(gh api *merge*)",
+      "Bash(gh api *DELETE*)"
     ],
     "defaultMode": "acceptEdits"
   },
