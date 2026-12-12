@@ -1,0 +1,11 @@
+# Fora do contexto de build: dependências locais, saídas, dados, segredos e o app Expo.
+**/node_modules
+**/dist
+**/data
+**/.expo
+.git
+apps/mobile
+deploy/backups
+.env
+.env.*
+!.env.example
