@@ -14,6 +14,8 @@
 - Localização compartilhada.
 - Dia a dia: contador de dias juntos e datas especiais, listas compartilhadas, humor/status do dia, agenda do casal.
 - Notificações push.
+- Botão de emergência (SOS): segurar 2 s no topo de qualquer tela envia um alerta com a localização ao vivo para o outro celular.
+- Tema visual vinho e creme (`docs/DESIGN.md`), com cores invertidas na área +18.
 - Script de deploy (Docker Compose + Caddy) e backup, executados manualmente pelo usuário.
 
 **Fora do escopo**
@@ -66,22 +68,25 @@ flowchart LR
 - Área +18 com criptografia ponta a ponta; o servidor só vê texto cifrado.
 - Acesso à área +18 por gesto secreto + biometria do aparelho.
 - Deploy manual com Docker Compose + Caddy.
+- Tema vinho e creme, sem branco puro; área +18 com o tema invertido (`docs/DESIGN.md`).
+- SOS: alerta para o parceiro com localização ao vivo, disparado ao segurar 2 s o botão fixo no topo de todas as telas.
 
 **Decisões em aberto** (o Haiku pergunta ao chegar na tarefa; quem decide é o usuário)
 - Biblioteca de criptografia e troca de chaves da área +18 (F3-T01).
 - Biblioteca do widget Android (F4-T04).
 - Histórico de localização: guardar ou só a última posição (F5-T02).
 - ORM/migrações do SQLite (F1-T02).
+- SOS: se ignora a pausa da localização (F5-T05) e se toca alarme mesmo no modo Não Perturbe (F5-T06).
 
 ## 4. Fases e marcos
 
 | Fase | Objetivo | Entregáveis | Critério de aceite | Estimativa |
 |---|---|---|---|---|
-| F1 Fundação | Algo que roda de ponta a ponta | Monorepo, servidor com pareamento e auth, chat de texto em tempo real, deploy | Dois clientes trocam mensagem de texto via servidor local; testes passam | ~6 dias |
+| F1 Fundação | Algo que roda de ponta a ponta | Monorepo, servidor com pareamento e auth, chat de texto em tempo real, tema visual, deploy | Dois clientes trocam mensagem de texto via servidor local; testes passam | ~7 dias |
 | F2 Mídia e push | Mensagens ricas | Foto, áudio, vídeo, notificações | Upload e download autenticados testados; push no aparelho (checklist) | ~5 dias |
 | F3 Área +18 | Espaço íntimo seguro | Cripto E2E, acesso escondido, mídia privada | Servidor só recebe texto cifrado (teste); checklist no aparelho | ~6 dias |
 | F4 Desenho | Desenho ao vivo e widget | Tela de desenho, sincronização, widget | Traços chegam ao outro cliente (teste); widget no aparelho (checklist) | ~5 dias |
-| F5 Localização | Localização compartilhada | Envio em segundo plano, mapa, pausa | Eventos de localização testados; checklist no aparelho | ~3 dias |
+| F5 Localização e SOS | Localização compartilhada e emergência | Envio em segundo plano, mapa, pausa, botão SOS e alerta no outro celular | Eventos de localização e SOS testados; checklist no aparelho | ~6.5 dias |
 | F6 Dia a dia | Rotina do casal | Contador e datas, listas, humor, agenda | Rotas e eventos testados | ~5 dias |
 | FV Validação e limpeza | Projeto enxuto e validado | PR de limpeza com inventário | Testes, lint, typecheck e build passam como na linha de base | ~1 dia |
 
@@ -124,6 +129,11 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Restrição: o Claude não executa nada no servidor. Volume persistente para `data/` (SQLite e mídia); porta do Node não exposta.
   - Aceite: `docker compose -f deploy/docker-compose.yml config` valida (se o Docker existir no ambiente; senão, revisão no PR). `[PREENCHER]` domínio no `.env.example`.
 
+- [ ] **F1-T07** — Tema visual: tokens de cor (claro e invertido), fontes e componentes base (P0, 1d, depende de: F1-T05)
+  - Arquivos: `apps/mobile/src/theme/` (tokens, `ThemeProvider` com tema `light` e `inverted`), `apps/mobile/src/components/` (`Header`, `Card`, `Chip`, `PrimaryButton`, `Fab`, `MessageBubble`, `TabBar`), fontes Lora e Inter, telas da F1-T05 adaptadas.
+  - Especificação: `docs/DESIGN.md` seções 1 a 3. O cabeçalho já reserva o lugar do botão SOS (o botão em si é F5-T05).
+  - Aceite: teste que nenhum token do tema é `#FFFFFF`; teste de contraste mínimo 4.5:1 de `text`/`background` e `onPrimary`/`primary` nos dois temas; teste do `ThemeProvider` trocando para `inverted`; `npm run typecheck` passa. Checklist: telas de pareamento e chat com o tema no aparelho.
+
 ### F2 — Mídia e push
 
 - [ ] **F2-T01** — Upload e download autenticados de mídia no servidor (P0, 1d, depende de: F1-T04)
@@ -131,15 +141,15 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: `POST /api/v1/media` (multipart, limite de tamanho por tipo, nome gerado pelo servidor), `GET /api/v1/media/:id` com auth e suporte a `Range` (vídeo).
   - Aceite: testes cobrem upload válido, tipo recusado, tamanho excedido, download sem token (401) e com `Range` (206).
 
-- [ ] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05)
+- [ ] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/`, tela de chat.
   - Aceite: teste da fila de upload; checklist: enviar foto da câmera e da galeria.
 
-- [ ] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05)
+- [ ] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/audio*`.
   - Aceite: teste do estado do gravador e do player (com mocks); checklist: gravar, enviar e ouvir.
 
-- [ ] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05)
+- [ ] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/video*`.
   - Dúvida a perguntar: "F2-T04: qual limite de duração do vídeo?" Opções: "60 s e compressão média (Recomendado): poupa o disco da AWS" / "3 min e compressão média" / "Sem limite, só compressão".
   - Aceite: teste da validação de tamanho e duração; checklist: gravar, enviar e assistir com streaming.
@@ -165,9 +175,10 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F3-T03: qual gesto abre a área escondida?" Opções: "Pressionar e segurar o título da conversa por 2 s (Recomendado): invisível e difícil de acionar sem querer" / "Toque triplo no avatar" / "Desenhar um padrão no fundo do chat".
   - Aceite: teste da máquina de estados (fechada → biometria → aberta → fecha ao ir para segundo plano); checklist no aparelho.
 
-- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04)
+- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07)
   - Arquivos: `apps/mobile/app/(vault)/`, `apps/mobile/src/vault/`.
-  - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
+  - Visual: tema invertido (`docs/DESIGN.md` seção 4) aplicado só nas telas da área.
+  - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; teste que as telas da área usam o tema `inverted` e voltam ao `light` ao sair; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
 
 ### F4 — Desenho ao vivo
 
@@ -175,7 +186,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/server/src/drawing/`, migração `drawings`, eventos `drawing:stroke` e `drawing:clear` em `packages/shared`.
   - Aceite: teste com dois clientes: lote de traços chega ao outro; quem conecta depois recebe o estado atual.
 
-- [ ] **F4-T02** — Tela de desenho com Skia, envio em lotes e recepção ao vivo (P0, 1.5d, depende de: F4-T01, F1-T05)
+- [ ] **F4-T02** — Tela de desenho com Skia, envio em lotes e recepção ao vivo (P0, 1.5d, depende de: F4-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/app/(tabs)/drawing.tsx`, `apps/mobile/src/drawing/`.
   - Aceite: teste do agrupamento de pontos em lotes (throttle); checklist: desenhar num celular e ver no outro.
 
@@ -189,7 +200,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Atualização do widget: push silencioso ou tarefa em segundo plano quando chega desenho novo.
   - Aceite: `npm run typecheck` e testes passam; checklist: o widget atualiza com o app fechado.
 
-### F5 — Localização compartilhada
+### F5 — Localização compartilhada e SOS
 
 - [ ] **F5-T01** — Envio de localização em segundo plano, com pausa (P0, 1.5d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/location/` (`expo-location` + `expo-task-manager`), permissões no `app.config.ts`.
@@ -200,27 +211,44 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F5-T02: o servidor guarda histórico de localização?" Opções: "Só a última posição de cada um (Recomendado): menos dado sensível guardado" / "Histórico das últimas 24 h" / "Histórico completo".
   - Aceite: testes do repasse e do armazenamento conforme a decisão; logs sem coordenadas.
 
-- [ ] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02)
+- [ ] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02, F1-T07)
   - Arquivos: `apps/mobile/app/(tabs)/map.tsx`.
   - Dúvida a perguntar: "F5-T03: qual mapa usar?" Opções: "react-native-maps com OpenStreetMap (Recomendado): sem chave de API do Google" / "react-native-maps com Google Maps: visual familiar, exige chave de API no Google Cloud".
   - Aceite: teste do componente com posições mockadas; checklist no aparelho.
 
+- [ ] **F5-T04** — Servidor: eventos de SOS e push de alta prioridade (P0, 1d, depende de: F5-T02, F2-T05)
+  - Arquivos: `apps/server/src/sos/`, migração `sos_alerts`, eventos `sos:trigger`, `sos:location`, `sos:resolve` em `packages/shared`.
+  - Comportamento: `sos:trigger` (com localização) cria um alerta ativo e envia ao parceiro um evento Socket.IO e um push FCM de prioridade alta; `sos:location` repassa a posição atualizada; `sos:resolve` ("Estou bem") encerra o alerta e avisa o parceiro. Um alerta ativo por pessoa; disparo repetido não duplica.
+  - Aceite: testes com dois clientes cobrindo disparo, repasse de localização, encerramento, disparo duplicado e push mockado com prioridade alta; logs sem coordenadas.
+
+- [ ] **F5-T05** — App: botão SOS fixo no cabeçalho (segurar 2 s) e envio da localização ao vivo (P0, 1d, depende de: F5-T04, F5-T01, F1-T07)
+  - Arquivos: `apps/mobile/src/sos/` (`SosButton`, estado do alerta), `Header` do tema.
+  - Especificação: `docs/DESIGN.md` seção 5. Botão em todas as telas, inclusive na área +18; anel de progresso de 2 s; vibração; faixa "SOS enviado" com "Estou bem". Após o disparo, envia a localização a cada 15 s por até 30 min ou até "Estou bem".
+  - Dúvida a perguntar: "F5-T05: o SOS envia a localização mesmo se o compartilhamento estiver pausado?" Opções: "Sim, o SOS ignora a pausa (Recomendado): numa emergência a posição é o que importa" / "Não, respeita a pausa e envia só o alerta".
+  - Aceite: testes do gesto (soltar antes de 2 s não dispara; 2 s dispara uma vez), do intervalo de envio e do encerramento; checklist: segurar o botão em várias telas, inclusive na área +18.
+
+- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03)
+  - Arquivos: `apps/mobile/src/sos/receiver*`, canal de notificação de alarme no `app.config.ts`, tela `app/sos-alert.tsx`.
+  - Comportamento: notificação de alta prioridade com som de alarme mesmo no silencioso, vibração contínua e abertura em tela cheia; tela com mapa e posição ao vivo, horário do disparo e aviso quando o parceiro tocar "Estou bem".
+  - Dúvida a perguntar: "F5-T06: o alarme do SOS deve tocar mesmo com o celular em Não Perturbe?" Opções: "Sim, pedindo a permissão de acesso ao Não Perturbe na configuração (Recomendado): emergência não pode ser silenciada" / "Não, só toca se o celular não estiver em Não Perturbe".
+  - Aceite: teste do tratamento do evento e do estado da tela (ativo, atualizado, encerrado); checklist: com o app fechado e o celular no silencioso, o alarme toca e a tela abre.
+
 ### F6 — Dia a dia
 
-- [ ] **F6-T01** — Contador de dias juntos e datas especiais com contagem regressiva (P1, 1d, depende de: F1-T05)
+- [ ] **F6-T01** — Contador de dias juntos e datas especiais com contagem regressiva (P1, 1d, depende de: F1-T05, F1-T07)
   - Arquivos: `apps/server/src/dates/`, `apps/mobile/app/(tabs)/daily/`.
   - `[PREENCHER]` data de início do relacionamento (configurada no app, não no código).
   - Aceite: testes do cálculo de dias e da próxima data (inclusive anos bissextos e datas anuais).
 
-- [ ] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05)
+- [ ] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/lists/`, `apps/mobile/src/lists/`.
   - Aceite: testes com dois clientes: item criado, marcado e removido sincroniza; edição simultânea resolve por última escrita com timestamp do servidor.
 
-- [ ] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05)
+- [ ] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/mood/`, `apps/mobile/src/mood/`.
   - Aceite: teste do evento `mood:update` e da exibição do humor do outro.
 
-- [ ] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05)
+- [ ] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/agenda/`, `apps/mobile/src/agenda/`.
   - Aceite: testes de CRUD de compromissos e do agendamento de lembrete local (`expo-notifications`, mockado); checklist: lembrete toca nos dois celulares.
 
@@ -253,11 +281,11 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 
 | Fase | O que testar | Tipo |
 |---|---|---|
-| F1 | Migrações, pareamento, auth, eventos de mensagem, fila offline | Unidade e integração (Vitest + socket.io-client; jest-expo) |
+| F1 | Migrações, pareamento, auth, eventos de mensagem, fila offline, tokens do tema e contraste | Unidade e integração (Vitest + socket.io-client; jest-expo) |
 | F2 | Upload, download com Range, limites, push mockado | Integração no servidor; unidade no app |
 | F3 | Ida e volta da criptografia, servidor só com envelope cifrado, máquina de estados do desbloqueio | Unidade e integração |
 | F4 | Lotes de traços, estado para quem conecta depois, snapshot | Integração e unidade |
-| F5 | Limiar de envio, repasse, armazenamento | Unidade e integração |
+| F5 | Limiar de envio, repasse, armazenamento; gesto de 2 s, eventos e push do SOS | Unidade e integração |
 | F6 | Datas, sincronização de listas, agenda | Unidade e integração |
 
 - Sem meta rígida de cobertura; toda regra de negócio, todo evento em tempo real e toda rota de auth ou mídia tem teste.
@@ -277,6 +305,8 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | Pilha de PRs: mudança num PR de baixo exige rebase dos de cima | Médio | Alta | Revisar e mergear de baixo para cima; PRs pequenos; corrigir na branch de baixo e rebasear a pilha |
 | Limpeza remover algo ainda usado (rota do Expo Router, evento por nome) | Alto | Média | Checar usos dinâmicos; um commit por categoria com validação e revert |
 | Vazamento de conteúdo íntimo (logs, galeria, notificação) | Alto | Baixa | `.claude/rules/privacy.md` + revisão do `privacy-auditor` nos PRs sensíveis |
+| SOS não tocar no outro celular (Android restringe tela cheia e alarme em apps instalados por APK) | Alto | Média | Canal de alarme, permissões concedidas manualmente na instalação e checklist com o app fechado e no silencioso |
+| SOS disparado sem querer | Médio | Média | Segurar 2 s com anel de progresso e vibração; botão "Estou bem" encerra na hora |
 
 ## 9. Definição de pronto
 
@@ -293,13 +323,13 @@ Sem prazo fixo: a ordem vale, as datas não.
 
 | Fase | Estimativa (dias de trabalho) | Semanas aproximadas |
 |---|---|---|
-| F1 Fundação | ~6 | 1 a 2 |
+| F1 Fundação | ~7 | 1 a 2 |
 | F2 Mídia e push | ~5 | 2 a 3 |
 | F3 Área +18 | ~6 | 3 a 4 |
 | F4 Desenho | ~5 | 4 a 5 |
-| F5 Localização | ~3 | 5 a 6 |
-| F6 Dia a dia | ~5 | 6 a 7 |
-| FV Validação e limpeza | ~1 | 7 |
+| F5 Localização e SOS | ~6.5 | 5 a 7 |
+| F6 Dia a dia | ~5 | 7 a 8 |
+| FV Validação e limpeza | ~1 | 8 |
 
 ## 11. Próximos passos
 
@@ -314,3 +344,4 @@ Sem prazo fixo: a ordem vale, as datas não.
 - Chamadas de voz e vídeo ao vivo (WebRTC + servidor TURN; exigiria mais banda que a máquina gratuita).
 - Versão para iPhone.
 - Galeria de memórias (fotos marcadas como favoritas numa linha do tempo).
+- Itens vistos nas telas de referência do tema e não pedidos: lista de desejos, álbum secreto separado, botão "Enviar carinho", nível de bateria no mapa, "Avisar que cheguei".
