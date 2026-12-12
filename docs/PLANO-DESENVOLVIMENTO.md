@@ -93,7 +93,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F1 — Fundação
 
-- [ ] **F1-T01** — Criar o monorepo com npm workspaces, TypeScript strict, ESLint, Prettier, Vitest e scripts raiz (P0, 1d, depende de: —)
+- [x] **F1-T01** — Criar o monorepo com npm workspaces, TypeScript strict, ESLint, Prettier, Vitest e scripts raiz (P0, 1d, depende de: —)
   - Arquivos: `package.json` (workspaces `apps/*`, `packages/*`; scripts `test`, `lint`, `typecheck`, `build`), `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.env.example`, `packages/shared/` (package com `src/index.ts` e um teste), `README.md` curto.
   - Aceite: `npm install && npm run lint && npm run typecheck && npm test` passam na raiz. Atualizar a tabela "Comandos" do `CLAUDE.md` tirando "não verificados" dos comandos que agora existem.
 
@@ -247,6 +247,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 
 | Data | ID da tarefa | Pergunta | Escolha |
 |---|---|---|---|
+| 2026-12-12 | F1-T01 | Em qual branch publicar cada tarefa? | `feat/<ID>-<slug>` empilhada, uma branch e um PR draft por tarefa |
 
 ## 7. Estratégia de testes
 
