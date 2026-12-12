@@ -4,6 +4,8 @@ import type { Database } from 'better-sqlite3';
 
 import { AppError } from './auth/errors.js';
 import { registerAuthRoutes } from './auth/routes.js';
+import { registerMessageRoutes } from './messages/routes.js';
+import { attachGateway } from './realtime/gateway.js';
 
 export interface BuildAppOptions {
   db: Database;
@@ -56,6 +58,19 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.decorateRequest('auth', undefined);
   registerAuthRoutes(app, { db, now, pairingRateLimitPerMinute });
+  registerMessageRoutes(app, db);
+
+  const io = attachGateway(app.server, {
+    db,
+    now,
+    logError: (message, error) => app.log.error({ err: error }, message),
+  });
+  // io.close() fecharia o servidor HTTP que o Fastify também fecha; aqui basta
+  // encerrar o engine e as conexões de Socket.IO.
+  app.addHook('onClose', async () => {
+    io.disconnectSockets(true);
+    io.engine.close();
+  });
 
   return app;
 }

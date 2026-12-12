@@ -1,12 +1,17 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 
-import { runMigrations } from './migrate.js';
+import { MIGRATIONS_DIR, runMigrations } from './migrate.js';
 import { openDatabase } from './open.js';
+
+/** Quantas migrações existem no projeto: o teste não precisa mudar a cada nova tarefa. */
+const EXPECTED_MIGRATIONS = readdirSync(MIGRATIONS_DIR).filter((name) =>
+  name.endsWith('.sql'),
+).length;
 
 function tableNames(db: Database.Database): string[] {
   return db
@@ -32,9 +37,17 @@ describe('runMigrations', () => {
   it('aplica as migrações do projeto num banco temporário', () => {
     const ran = runMigrations(db);
 
-    expect(ran).toEqual(['0001_base', '0002_auth']);
+    expect(ran).toHaveLength(EXPECTED_MIGRATIONS);
+    expect(ran[0]).toBe('0001_base');
     expect(tableNames(db)).toEqual(
-      expect.arrayContaining(['app_meta', 'schema_migrations', 'couples', 'users', 'tokens']),
+      expect.arrayContaining([
+        'app_meta',
+        'schema_migrations',
+        'couples',
+        'users',
+        'tokens',
+        'messages',
+      ]),
     );
   });
 
@@ -45,7 +58,7 @@ describe('runMigrations', () => {
     const row = db
       .prepare<[], { total: number }>('SELECT COUNT(*) AS total FROM schema_migrations')
       .get();
-    expect(row?.total).toBe(2);
+    expect(row?.total).toBe(EXPECTED_MIGRATIONS);
   });
 
   it('desfaz a migração que falha e mantém as anteriores', () => {
