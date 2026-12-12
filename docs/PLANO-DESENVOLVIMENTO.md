@@ -119,7 +119,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: parear, guardar o token em `expo-secure-store`, abas (Mensagens, Dia a dia, Desenho, Mapa, com as não implementadas vazias), chat de texto com fila offline e reconexão.
   - Aceite: `npm test -w apps/mobile` cobre a fila offline e o cliente de API; `npm run typecheck` passa. Checklist manual no PR: parear dois aparelhos e trocar mensagens.
 
-- [ ] **F1-T06** — Deploy: Dockerfile do servidor, Docker Compose, Caddyfile, scripts de deploy e backup e guia (P1, 0.5d, depende de: F1-T02)
+- [x] **F1-T06** — Deploy: Dockerfile do servidor, Docker Compose, Caddyfile, scripts de deploy e backup e guia (P1, 0.5d, depende de: F1-T02)
   - Arquivos: `apps/server/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`, `deploy/README.md` (passo a passo para o usuário criar a máquina, abrir portas 80/443, configurar DNS e rodar).
   - Restrição: o Claude não executa nada no servidor. Volume persistente para `data/` (SQLite e mídia); porta do Node não exposta.
   - Aceite: `docker compose -f deploy/docker-compose.yml config` valida (se o Docker existir no ambiente; senão, revisão no PR). `[PREENCHER]` domínio no `.env.example`.

@@ -15,12 +15,12 @@ services:
       - lj-data:/data
     # Só expõe a porta dentro da rede do Compose: quem fala com o mundo é o Caddy.
     expose:
-      - "3000"
+      - '3000'
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
   caddy:
     image: caddy:2-alpine
@@ -28,8 +28,8 @@ services:
     depends_on:
       - server
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     environment:
       LJ_DOMAIN: ${LJ_DOMAIN:?defina LJ_DOMAIN em deploy/.env}
     volumes:
@@ -39,8 +39,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
 volumes:
   lj-data:
