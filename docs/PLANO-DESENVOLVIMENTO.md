@@ -112,7 +112,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: `message:new` com id gerado no cliente e acknowledgement; `GET /api/v1/messages?after=<id>` para recuperar o que foi perdido; `message:read`.
   - Aceite: teste com dois `socket.io-client`: A envia e B recebe; reenvio com o mesmo id não duplica; conexão sem token é recusada.
 
-- [ ] **F1-T05** — Criar o app Expo com Expo Router, telas de pareamento e chat de texto (P0, 1.5d, depende de: F1-T04)
+- [x] **F1-T05** — Criar o app Expo com Expo Router, telas de pareamento e chat de texto (P0, 1.5d, depende de: F1-T04)
   - Arquivos: `apps/mobile/` (template Expo TypeScript, `app/`, `src/api/`, `src/realtime/`, `src/strings.ts`), jest-expo configurado.
   - Nome exibido no celular: **LJ** (`expo.name`).
   - Ícone e splash: usar `assets/brand/` (ver `assets/brand/README.md`): `icon.png`, `adaptive-icon.png` com fundo `#FFFFFF` e `splash-icon.png`, copiados para `apps/mobile/assets/` e referenciados no `app.config.ts`.

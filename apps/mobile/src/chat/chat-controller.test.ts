@@ -1,0 +1,207 @@
+import { randomUUID } from 'node:crypto';
+
+import type { ListMessagesResponse, Message } from '@lj/shared';
+
+import { Outbox, type OutboxItem, type OutboxStore } from '../outbox/outbox';
+import { ChatController } from './chat-controller';
+import { sendOverSocket, type RealtimeSocket } from './realtime';
+
+const ME = 'user-ana';
+const PARTNER = 'user-joao';
+const T0 = '2026-12-12T12:00:00.000Z';
+const M1 = randomUUID();
+const M2 = randomUUID();
+const M9 = randomUUID();
+
+function message(
+  id: string,
+  senderId: string,
+  text: string,
+  readAt: string | null = null,
+): Message {
+  return { id, senderId, text, createdAt: T0, readAt };
+}
+
+/** Socket falso: guarda os listeners e permite disparar eventos como se viessem do servidor. */
+function fakeSocket() {
+  const listeners = new Map<string, Array<(payload?: unknown) => void>>();
+  const acks: Array<{ event: string; payload: unknown }> = [];
+  const socket = {
+    connected: false,
+    on(event: string, listener: (payload?: unknown) => void) {
+      listeners.set(event, [...(listeners.get(event) ?? []), listener]);
+    },
+    emitWithAck: jest.fn(async (event: string, payload: unknown): Promise<{ data: Message }> => {
+      acks.push({ event, payload });
+      const data = payload as { id: string; text: string };
+      return { data: message(data.id, ME, data.text) };
+    }),
+    disconnect: jest.fn(),
+    emit(event: string, payload?: unknown) {
+      for (const listener of listeners.get(event) ?? []) {
+        listener(payload);
+      }
+    },
+  };
+  return { socket, acks };
+}
+
+function memoryStore(): OutboxStore {
+  let items: OutboxItem[] = [];
+  return {
+    async load() {
+      return items;
+    },
+    async save(next) {
+      items = next;
+    },
+  };
+}
+
+function setup(options: { history?: Message[]; connected?: boolean } = {}) {
+  const { socket, acks } = fakeSocket();
+  socket.connected = options.connected ?? false;
+  const history = options.history ?? [];
+  // O servidor fake grava o que o aparelho envia, como o servidor real faz.
+  socket.emitWithAck.mockImplementation(
+    async (event: string, payload: unknown): Promise<{ data: Message }> => {
+      acks.push({ event, payload });
+      if (event !== 'message:new') {
+        return { data: message(randomUUID(), ME, 'confirmação') };
+      }
+      const data = payload as { id: string; text: string };
+      const stored = message(data.id, ME, data.text);
+      if (!history.some((m) => m.id === stored.id)) {
+        history.push(stored);
+      }
+      return { data: stored };
+    },
+  );
+  const listMessages = jest.fn(
+    async (query: { after?: string; limit?: number }): Promise<ListMessagesResponse> => {
+      if (query.after) {
+        const index = history.findIndex((m) => m.id === query.after);
+        return { messages: history.slice(index + 1) };
+      }
+      return { messages: history.slice(-(query.limit ?? 50)) };
+    },
+  );
+
+  const realtime: RealtimeSocket = {
+    get connected() {
+      return socket.connected;
+    },
+    on: socket.on.bind(socket),
+    emitWithAck: socket.emitWithAck,
+    disconnect: socket.disconnect,
+  };
+
+  const outbox = new Outbox({
+    store: memoryStore(),
+    newId: () => randomUUID(),
+    now: () => T0,
+    send: (item) => sendOverSocket(realtime, item),
+  });
+
+  const controller = new ChatController({ userId: ME, socket: realtime, outbox, listMessages });
+  return { controller, socket, acks, listMessages };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('ChatController', () => {
+  it('carrega o histórico e fica online quando o socket já está conectado', async () => {
+    const history = [message(M1, PARTNER, 'oi')];
+    const { controller } = setup({ history, connected: true });
+
+    await controller.start();
+    await flush();
+
+    expect(controller.getState().messages.map((m) => m.text)).toEqual(['oi']);
+    expect(controller.getState().status).toBe('online');
+  });
+
+  it('envia a mensagem pelo socket e a mostra como confirmada', async () => {
+    const { controller, socket } = setup({ connected: true });
+    await controller.start();
+
+    await controller.send('  bom dia  ');
+
+    expect(socket.emitWithAck).toHaveBeenCalledWith(
+      'message:new',
+      expect.objectContaining({ text: 'bom dia' }),
+    );
+    expect(controller.getState().pending).toEqual([]);
+    expect(controller.getState().messages.map((m) => m.text)).toEqual(['bom dia']);
+  });
+
+  it('sem conexão guarda a mensagem na fila e envia ao reconectar, na ordem', async () => {
+    const history = [message(M1, PARTNER, 'oi')];
+    const { controller, socket, listMessages } = setup({ history, connected: false });
+    await controller.start();
+
+    await controller.send('enquanto estava fora');
+    expect(controller.getState().pending.map((i) => i.text)).toEqual(['enquanto estava fora']);
+    expect(socket.emitWithAck).not.toHaveBeenCalled();
+
+    // Reconecta: o servidor recebeu uma mensagem do parceiro nesse meio tempo.
+    socket.connected = true;
+    history.push(message(M2, PARTNER, 'voltei'));
+    socket.emit('connect');
+    await flush();
+    await flush();
+
+    expect(controller.getState().status).toBe('online');
+    expect(controller.getState().pending).toEqual([]);
+    expect(listMessages).toHaveBeenLastCalledWith({ after: M1, limit: 50 });
+    expect(controller.getState().messages.map((m) => m.text)).toEqual([
+      'oi',
+      'voltei',
+      'enquanto estava fora',
+    ]);
+  });
+
+  it('desconexão marca offline e a mensagem recebida depois entra sem duplicar', async () => {
+    const { controller, socket } = setup({ connected: true });
+    await controller.start();
+
+    socket.emit('disconnect');
+    expect(controller.getState().status).toBe('offline');
+
+    const incoming = message(M9, PARTNER, 'chegou');
+    socket.emit('message:new', incoming);
+    socket.emit('message:new', incoming);
+
+    expect(controller.getState().messages.filter((m) => m.id === M9)).toHaveLength(1);
+  });
+
+  it('marca como lida a mensagem do parceiro, mas não a própria', async () => {
+    const { controller, socket } = setup({ connected: true });
+    await controller.start();
+
+    socket.emit('message:new', message(M1, PARTNER, 'oi'));
+    socket.emit('message:new', message(M2, ME, 'minha'));
+    await flush();
+
+    const readCalls = socket.emitWithAck.mock.calls.filter(([event]) => event === 'message:read');
+    expect(readCalls).toEqual([['message:read', { messageId: M1 }]]);
+  });
+
+  it('atualiza o horário de leitura quando o parceiro lê', async () => {
+    const { controller, socket } = setup({ connected: true, history: [message(M1, ME, 'minha')] });
+    await controller.start();
+
+    socket.emit('message:read', message(M1, ME, 'minha', T0));
+
+    expect(controller.getState().messages[0]?.readAt).toBe(T0);
+  });
+
+  it('stop desliga o socket', async () => {
+    const { controller, socket } = setup({ connected: true });
+    await controller.start();
+
+    controller.stop();
+
+    expect(socket.disconnect).toHaveBeenCalled();
+  });
+});

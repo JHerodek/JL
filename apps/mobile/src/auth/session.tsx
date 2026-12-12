@@ -1,0 +1,81 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import { createApiClient } from '../api/client';
+import { createEndpoints, type Endpoints } from '../api/endpoints';
+import { API_URL } from '../config';
+import { clearSession, readSession, writeSession, type Session } from './session-store';
+
+export type SessionStatus = 'loading' | 'signed-out' | 'signed-in';
+
+interface SessionContextValue {
+  status: SessionStatus;
+  session: Session | null;
+  api: Endpoints;
+  /** Completa o pareamento: busca quem é o token e grava a sessão. */
+  signInWithToken(token: string): Promise<void>;
+  signOut(): Promise<void>;
+}
+
+const SessionContext = createContext<SessionContextValue | null>(null);
+
+function endpointsFor(getToken: () => Promise<string | null>): Endpoints {
+  return createEndpoints(createApiClient({ baseUrl: API_URL(), getToken }));
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<SessionStatus>('loading');
+  const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void readSession().then((stored) => {
+      if (!active) {
+        return;
+      }
+      setSession(stored);
+      setStatus(stored ? 'signed-in' : 'signed-out');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const api = useMemo(() => endpointsFor(async () => session?.token ?? null), [session]);
+
+  const signInWithToken = useCallback(async (token: string) => {
+    const me = await endpointsFor(async () => token).me();
+    const next: Session = { token, userId: me.userId, coupleId: me.coupleId, name: me.name };
+    await writeSession(next);
+    setSession(next);
+    setStatus('signed-in');
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await clearSession();
+    setSession(null);
+    setStatus('signed-out');
+  }, []);
+
+  const value = useMemo(
+    () => ({ status, session, api, signInWithToken, signOut }),
+    [status, session, api, signInWithToken, signOut],
+  );
+
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionContextValue {
+  const value = useContext(SessionContext);
+  if (!value) {
+    throw new Error('useSession precisa estar dentro de SessionProvider');
+  }
+  return value;
+}
