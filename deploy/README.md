@@ -1,5 +1,7 @@
 # Deploy do LJ (manual, feito por você)
 
+Passo a passo detalhado para leigo: `docs/GUIA-DEPLOY-SERVIDOR.md`.
+
 O Claude não acessa a máquina da AWS. Estes passos são seus. O servidor sobe com Docker Compose; o Caddy cuida do HTTPS.
 
 ## 1. Máquina e rede
@@ -11,6 +13,7 @@ O Claude não acessa a máquina da AWS. Estes passos são seus. O servidor sobe 
 
 ```bash
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab   # mantém o swap depois de reiniciar
 ```
 
 ## 2. Docker
@@ -59,17 +62,6 @@ O servidor roda as migrações sozinho ao iniciar. Para ver o log:
 ```bash
 docker compose logs -f server
 ```
-
-### Push (FCM)
-
-Sem a conta de serviço do Firebase, o servidor sobe mas desliga o push: o parceiro não recebe aviso de mensagem, de SOS nem de atualização do widget com o app fechado.
-
-1. No console do Firebase, em Configurações do projeto > Contas de serviço, gere uma nova chave privada (arquivo JSON).
-2. Copie o JSON para `deploy/fcm-service-account.json` na máquina da AWS (ex.: com `scp`, feito por você).
-3. Deixe o arquivo legível pelo usuário `node` do container (uid 1000 na imagem `node`): `chmod 644 deploy/fcm-service-account.json`.
-4. Suba de novo com `docker compose up -d` (o `--build` não é preciso).
-
-O arquivo está no `.gitignore` e nunca vai para o git. Para conferir: `docker compose logs server` não deve mostrar "Push desligado".
 
 ## 5. Conferir
 
