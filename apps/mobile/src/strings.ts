@@ -8,6 +8,12 @@ export const strings = {
     map: 'Mapa',
   },
   comingSoon: 'Em breve.',
+  vault: {
+    promptMessage: 'Confirme sua identidade',
+    cancel: 'Cancelar',
+    placeholder: 'Área em construção.',
+    lock: 'Fechar',
+  },
   vaultKey: {
     qrTitle: 'Chave da área escondida',
     qrHint:
@@ -34,6 +40,7 @@ export const strings = {
   },
   chat: {
     empty: 'Nenhuma mensagem ainda.',
+    title: 'Conversa',
     inputLabel: 'Escreva uma mensagem',
     inputPlaceholder: 'Digite aqui',
     sendButton: 'Enviar',

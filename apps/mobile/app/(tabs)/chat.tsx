@@ -23,6 +23,8 @@ import {
   type PickResult,
 } from '../../src/media/picker';
 import { useVoiceRecorder } from '../../src/media/use-voice-recorder';
+import { useVaultUnlock } from '../../src/vault/use-vault-unlock';
+import { VAULT_GESTURE_HOLD_MS } from '../../src/vault/unlock-state';
 import { VideoMessage } from '../../src/media/VideoMessage';
 import { strings } from '../../src/strings';
 import type { ConnectionStatus } from '../../src/chat/chat-controller';
@@ -145,12 +147,28 @@ export default function ChatScreen() {
   const notice = pickerNotice ?? state.notice;
   const canSend = draft.trim() !== '';
 
+  const vault = useVaultUnlock();
+
+  if (vault.state === 'open') {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.status}>{strings.vault.placeholder}</Text>
+        <Pressable accessibilityRole="button" onPress={vault.lock}>
+          <Text style={styles.signOut}>{strings.vault.lock}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.header}>
+        <Pressable onLongPress={vault.open} delayLongPress={VAULT_GESTURE_HOLD_MS}>
+          <Text style={styles.status}>{strings.chat.title}</Text>
+        </Pressable>
         <Text style={styles.status}>{statusText(state.status)}</Text>
         <Pressable accessibilityRole="button" onPress={() => void signOut()}>
           <Text style={styles.signOut}>{strings.chat.signOut}</Text>
