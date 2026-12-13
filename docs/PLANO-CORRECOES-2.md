@@ -128,7 +128,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: `pointerEvents="none"` no texto de dica (e em qualquer outro elemento decorativo sobre a área de desenho).
   - Teste: o texto de dica tem `pointerEvents="none"`.
 
-- [ ] **R-T16** — Widget: não tenta de novo depois de falhar (P2, confirmado, depende de: nenhuma)
+- [x] **R-T16** — Widget: não tenta de novo depois de falhar (P2, confirmado, depende de: nenhuma)
   - Problema: em `apps/mobile/src/widget/widget-updater.ts`, `lastKey` é gravado antes de `publish` terminar. Se `publish` falhar, o mesmo desenho nunca é publicado de novo.
   - Correção: grave `lastKey` só depois de `publish` dar certo. Em falha, log técnico sem conteúdo (combina com a C-T18; se ela já tiver sido feita, só ajuste a ordem).
   - Teste: `publish` falha uma vez; a próxima atualização com o mesmo desenho tenta publicar de novo.

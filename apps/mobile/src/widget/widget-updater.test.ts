@@ -55,6 +55,33 @@ describe('atualização da imagem do widget', () => {
     warn.mockRestore();
   });
 
+  it('depois de uma publicação que falhou, a próxima atualização com o mesmo desenho publica de novo', async () => {
+    const timers = fakeTimers();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const publish = jest
+      .fn<Promise<void>, [Uint8Array]>()
+      .mockRejectedValueOnce(new Error('falha'))
+      .mockResolvedValue(undefined);
+    const updater = createWidgetUpdater({
+      render: () => new Uint8Array([1]),
+      publish,
+      debounceMs: 1000,
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+    const strokes = [stroke()];
+
+    updater.schedule(strokes, 1);
+    timers.fire();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    updater.schedule(strokes, 1);
+    timers.fire();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(publish).toHaveBeenCalledTimes(2);
+    jest.restoreAllMocks();
+  });
+
   it('junta mudanças seguidas numa renderização só, com o último desenho', () => {
     const timers = fakeTimers();
     const rendered: number[] = [];
@@ -78,7 +105,7 @@ describe('atualização da imagem do widget', () => {
     expect(rendered).toEqual([3]);
   });
 
-  it('não renderiza de novo se o desenho e a proporção são os mesmos', () => {
+  it('não renderiza de novo se o desenho e a proporção são os mesmos', async () => {
     const timers = fakeTimers();
     let renders = 0;
     const published: number[] = [];
@@ -98,6 +125,8 @@ describe('atualização da imagem do widget', () => {
 
     updater.schedule(strokes, 0.6);
     timers.fire();
+    // Espera a publicação terminar: o desenho só conta como publicado depois dela dar certo.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     updater.schedule(strokes, 0.6);
     timers.fire();
 
