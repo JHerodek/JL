@@ -25,7 +25,7 @@ export interface ApiClientOptions {
 }
 
 export interface RequestOptions<T> {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   parser: Parser<T>;
   /** Rotas de pareamento não enviam token. */
