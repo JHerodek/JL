@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  AppState,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import {
   SOCKET_EVENTS,
@@ -36,6 +45,7 @@ import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from '.
 import type { VaultPayload } from './vault-payload';
 import { holdAutoLock } from './auto-lock-guard';
 import { devicePhotoSource } from './photo-source.device';
+import { shouldCover } from './privacy-cover';
 
 interface VaultItem {
   id: string;
@@ -87,6 +97,15 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const queueRef = useRef<VaultQueue | null>(null);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
+  const [covered, setCovered] = useState(false);
+
+  // Fora do primeiro plano a tela vira só o fundo (privacy-cover.ts).
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      setCovered(shouldCover(state));
+    });
+    return () => subscription.remove();
+  }, []);
 
   // Ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os arquivos temporários.
   useEffect(() => {
@@ -332,6 +351,10 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   }
 
   const recording = recorder.state.phase === 'recording';
+
+  if (covered) {
+    return <View style={styles.container} />;
+  }
 
   return (
     <View style={styles.container}>

@@ -13,6 +13,8 @@ import { registerMessageRoutes } from './messages/routes.js';
 import { registerVaultRoutes } from './vault/routes.js';
 import { registerVaultMediaRoutes } from './vault/media-routes.js';
 import { attachGateway } from './realtime/gateway.js';
+import { serializeError, serializeRequest } from './logging.js';
+import type { Writable } from 'node:stream';
 
 export interface BuildAppOptions {
   db: Database;
@@ -25,6 +27,16 @@ export interface BuildAppOptions {
   mediaDir?: string;
   /** Envio de push. Sem ele (desenvolvimento, testes) o servidor não avisa ninguém. */
   push?: PushSender;
+  /** Destino dos logs (testes verificam o que sai). Padrão: stdout. */
+  logStream?: Writable;
+}
+
+/** Log de acesso sem URL crua (sem id de mídia nem cursor) e erros reduzidos. */
+function loggerOptions(stream: Writable | undefined) {
+  return {
+    serializers: { req: serializeRequest },
+    ...(stream ? { stream } : {}),
+  };
 }
 
 /** Monta a aplicação Fastify. O banco é injetado para facilitar testes. */
@@ -36,8 +48,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     pairingRateLimitPerMinute = 10,
     mediaDir = 'data/media',
     push,
+    logStream,
   } = options;
-  const app = Fastify({ logger });
+  const app = Fastify({ logger: logger ? loggerOptions(logStream) : false });
 
   // Limite só nas rotas que pedirem (config.rateLimit), não globalmente.
   await app.register(rateLimit, { global: false });
@@ -62,7 +75,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
         error: { code: 'BAD_REQUEST', message: 'Requisição inválida.' },
       });
     }
-    request.log.error({ err: error }, 'erro não tratado');
+    request.log.error({ err: serializeError(error) }, 'erro não tratado');
     return reply.code(500).send({
       error: { code: 'INTERNAL_ERROR', message: 'Erro interno do servidor.' },
     });
@@ -90,7 +103,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     db,
     now,
     ...(push ? { push } : {}),
-    logError: (message, error) => app.log.error({ err: error }, message),
+    logError: (message, error) => app.log.error({ err: serializeError(error) }, message),
   });
   // io.close() fecharia o servidor HTTP que o Fastify também fecha; aqui basta
   // encerrar o engine e as conexões de Socket.IO.
