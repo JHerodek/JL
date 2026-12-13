@@ -46,6 +46,9 @@ export const strings = {
     playAudio: 'Tocar',
     pauseAudio: 'Pausar',
     audioLabel: 'Áudio',
+    attachVideo: 'Gravar vídeo',
+    videoTooLong: 'O vídeo passa de 60 segundos. Grave um mais curto.',
+    videoTooLarge: 'O vídeo é grande demais para enviar (limite de 50 MB).',
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
