@@ -35,6 +35,12 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  map: {
+    you: 'Você',
+    partner: 'Parceiro(a)',
+    empty: 'Ainda sem posição. Ela aparece quando os dois compartilham a localização.',
+    attribution: '© OpenStreetMap',
+  },
   sos: {
     button: 'SOS',
     hint: 'Segure por 2 segundos para enviar o alerta de SOS',
