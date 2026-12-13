@@ -11,6 +11,7 @@ import {
 import { createApiClient } from '../api/client';
 import { createEndpoints, type Endpoints } from '../api/endpoints';
 import { API_URL } from '../config';
+import { closeSosConnection } from '../sos/sos-device';
 import { clearSession, readSession, writeSession, type Session } from './session-store';
 
 export type SessionStatus = 'loading' | 'signed-out' | 'signed-in';
@@ -59,6 +60,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    closeSosConnection();
     await clearSession();
     setSession(null);
     setStatus('signed-out');

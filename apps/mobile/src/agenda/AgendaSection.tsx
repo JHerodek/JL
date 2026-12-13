@@ -57,7 +57,12 @@ export function AgendaSection() {
       setMessage(strings.agenda.invalid);
       return;
     }
-    await api.addAppointment({ title: title.trim(), startsAt, remindBeforeMin: minutes });
+    try {
+      await api.addAppointment({ title: title.trim(), startsAt, remindBeforeMin: minutes });
+    } catch {
+      setMessage(strings.errors.generic);
+      return;
+    }
     setTitle('');
     setDate('');
     setTime('');
@@ -66,7 +71,12 @@ export function AgendaSection() {
   }
 
   async function remove(id: string) {
-    await api.deleteAppointment(id);
+    try {
+      await api.deleteAppointment(id);
+    } catch {
+      setMessage(strings.errors.generic);
+      return;
+    }
     await reload();
   }
 
@@ -89,7 +99,12 @@ export function AgendaSection() {
         </View>
       ))}
       <Text style={styles.muted}>{strings.agenda.titleLabel}</Text>
-      <TextInput value={title} onChangeText={setTitle} style={styles.input} />
+      <TextInput
+        accessibilityLabel={strings.agenda.titleLabel}
+        value={title}
+        onChangeText={setTitle}
+        style={styles.input}
+      />
       <Text style={styles.muted}>{strings.agenda.dateLabel}</Text>
       <TextInput
         value={date}

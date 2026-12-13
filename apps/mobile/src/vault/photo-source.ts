@@ -16,6 +16,9 @@ export async function withPhotoBytes<T>(
     const bytes = await deps.readBytes(uri);
     return await use(bytes);
   } finally {
-    await deps.remove(uri).catch(() => undefined);
+    // Falha ao apagar não interrompe o envio, mas fica registrada (sem a URI nem o conteúdo).
+    await deps.remove(uri).catch(() => {
+      console.warn('vault temp file cleanup failed');
+    });
   }
 }

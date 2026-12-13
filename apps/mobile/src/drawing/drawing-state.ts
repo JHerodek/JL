@@ -7,6 +7,15 @@ export function mergeStrokes(current: DrawingStroke[], incoming: DrawingStroke[]
   return fresh.length === 0 ? current : [...current, ...fresh];
 }
 
+/**
+ * Estado do servidor ao (re)conectar: ele é a verdade. Traços da tela que não estão nele (apagados
+ * pelo parceiro enquanto estávamos offline) saem. Estado fora do formato mantém a tela como está.
+ */
+export function applyServerState(current: DrawingStroke[], raw: unknown): DrawingStroke[] {
+  const incoming = readDrawingState(raw);
+  return incoming ? [...incoming] : current;
+}
+
 /** Estado enviado pelo servidor a quem conecta. Formato fora do esquema vira undefined. */
 export function readDrawingState(raw: unknown): DrawingStroke[] | undefined {
   const parsed = drawingStateSchema.safeParse(raw);

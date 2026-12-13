@@ -16,7 +16,10 @@ export const strings = {
     send: 'Enviar',
     attachPhoto: 'Foto',
     empty: 'Nada por aqui ainda.',
-    noKey: 'Esta área ainda não tem chave. Refaça o pareamento para configurá-la.',
+    noKey: 'Esta área ainda não tem chave. Leia a chave do outro celular para configurá-la.',
+    readKey: 'Ler chave',
+    showKey: 'Chave',
+    hideKey: 'Ocultar chave',
     sendFailed: 'Não foi possível enviar. Tente de novo.',
     loadFailed: 'Não foi possível carregar as mensagens.',
     photoLabel: 'Foto',
@@ -93,6 +96,15 @@ export const strings = {
     partner: 'Parceiro(a)',
     empty: 'Ainda sem posição. Ela aparece quando os dois compartilham a localização.',
     attribution: '© OpenStreetMap',
+    statusSharing: 'Compartilhando sua localização com o parceiro.',
+    statusPaused: 'Localização pausada: o parceiro não vê sua posição.',
+    pause: 'Pausar',
+    resume: 'Retomar',
+    pauseRemoteFailed:
+      'Pausado aqui, mas não consegui avisar o servidor. Sua última posição pode continuar visível até a próxima conexão.',
+    resumeFailed:
+      'Não foi possível retomar. Confira a permissão de localização "o tempo todo" nas configurações do aparelho.',
+    toggleFailed: 'Não foi possível mudar agora. Tente de novo.',
   },
   sosAlert: {
     title: 'SOS do seu parceiro',

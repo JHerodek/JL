@@ -6,7 +6,7 @@ import { SOCKET_EVENTS, type DrawingStroke } from '@lj/shared';
 import { API_URL } from '../../src/config';
 import { useSession } from '../../src/auth/session';
 import { openRealtime, type RealtimeSocket } from '../../src/chat/realtime';
-import { mergeStrokes, readDrawingState } from '../../src/drawing/drawing-state';
+import { applyServerState, mergeStrokes, readDrawingState } from '../../src/drawing/drawing-state';
 import { sendClearDrawing, sendStrokeBatch } from '../../src/drawing/drawing-sync';
 import { StrokeBatcher } from '../../src/drawing/stroke-batcher';
 import { strokePath } from '../../src/drawing/skia-path';
@@ -87,10 +87,7 @@ export default function DrawingScreen() {
     batcherRef.current = batcher;
 
     socket.on(SOCKET_EVENTS.drawingState, (raw?: unknown) => {
-      const incoming = readDrawingState(raw);
-      if (incoming) {
-        setStrokes((current) => mergeStrokes(current, incoming));
-      }
+      setStrokes((current) => applyServerState(current, raw));
     });
     socket.on(SOCKET_EVENTS.drawingStroke, (raw?: unknown) => {
       const incoming = readDrawingState({ strokes: (raw as { strokes?: unknown })?.strokes });

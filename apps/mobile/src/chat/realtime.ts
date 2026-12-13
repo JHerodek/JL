@@ -59,6 +59,7 @@ export async function sendOverSocket(
   socket: RealtimeSocket,
   item: OutboxItem,
   uploadMedia?: MediaUploader,
+  localFileExists?: (uri: string) => boolean,
 ): Promise<SendResult> {
   if (!socket.connected) {
     return { kind: 'retry' };
@@ -66,6 +67,10 @@ export async function sendOverSocket(
 
   let mediaId = item.mediaId;
   if (item.media && !mediaId) {
+    // Arquivo que sumiu do cache (ex.: limpeza do sistema) nunca vai subir: sai da fila.
+    if (localFileExists && !localFileExists(item.media.uri)) {
+      return { kind: 'rejected' };
+    }
     if (!uploadMedia) {
       return { kind: 'retry' };
     }
