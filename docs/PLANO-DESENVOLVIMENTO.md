@@ -175,7 +175,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F3-T03: qual gesto abre a área escondida?" Opções: "Pressionar e segurar o título da conversa por 2 s (Recomendado): invisível e difícil de acionar sem querer" / "Toque triplo no avatar" / "Desenhar um padrão no fundo do chat".
   - Aceite: teste da máquina de estados (fechada → biometria → aberta → fecha ao ir para segundo plano); checklist no aparelho.
 
-- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07) Parcial: texto e foto cifrados; áudio e vídeo da área ficam em F3-T05 e a fila offline em F3-T06.
+- [x] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07) Concluída no escopo texto e foto cifrados; áudio e vídeo da área ficam em F3-T05 e a fila offline em F3-T06.
   - Arquivos: `apps/mobile/app/(vault)/`, `apps/mobile/src/vault/`.
   - Visual: tema invertido (`docs/DESIGN.md` seção 4) aplicado só nas telas da área.
   - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; teste que as telas da área usam o tema `inverted` e voltam ao `light` ao sair; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
