@@ -47,11 +47,17 @@ export function createWidgetUpdater(deps: WidgetUpdaterDeps): WidgetUpdater {
         if (!png) {
           return;
         }
-        lastKey = key;
-        deps.publish(png).catch(() => {
-          // Log técnico, sem conteúdo do desenho: só que a publicação falhou.
-          console.warn('widget publish failed');
-        });
+        // Só marca o desenho como publicado quando a publicação deu certo: em falha, a próxima
+        // atualização com o mesmo desenho tenta de novo.
+        deps.publish(png).then(
+          () => {
+            lastKey = key;
+          },
+          () => {
+            // Log técnico, sem conteúdo do desenho: só que a publicação falhou.
+            console.warn('widget publish failed');
+          },
+        );
       }, deps.debounceMs);
     },
     cancel() {
