@@ -123,6 +123,34 @@ describe('notifyPartner', () => {
     ).toBeUndefined();
   });
 
+  it('não apaga o token novo quando o aparelho re-registra durante o envio', async () => {
+    const { joaoDevice } = registerTokens();
+    const { coupleId, anaId } = coupleOf();
+    // Enquanto o FCM responde "unregistered" para o token antigo, o app já registrou um novo.
+    const racingSender: PushSender = {
+      async send() {
+        db.prepare('UPDATE push_tokens SET token = ? WHERE device_id = ?').run(
+          'token-joao-novo',
+          joaoDevice,
+        );
+        return 'unregistered';
+      },
+    };
+
+    await notifyPartner({
+      db,
+      sender: racingSender,
+      coupleId,
+      senderId: anaId,
+      senderName: 'Ana',
+      kind: 'text',
+    });
+
+    expect(db.prepare('SELECT token FROM push_tokens WHERE device_id = ?').get(joaoDevice)).toEqual(
+      { token: 'token-joao-novo' },
+    );
+  });
+
   it('falha de envio é registrada sem conteúdo da mensagem', async () => {
     registerTokens();
     outcome = 'failed';

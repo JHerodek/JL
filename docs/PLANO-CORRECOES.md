@@ -118,7 +118,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção (se a recomendada): em `resolveSos`, leia o alerta ativo, apague a linha e devolva `{ ...active, status: 'resolved' }`. Confira que nada no servidor lê alertas encerrados.
   - Teste: `sos.test.ts`: depois de encerrar, nenhuma linha do usuário em `sos_alerts`; o retorno tem `status: 'resolved'`.
 
-- [ ] **C-T15** — Push: não apagar token recém-registrado (P2, depende de: nenhuma)
+- [x] **C-T15** — Push: não apagar token recém-registrado (P2, depende de: nenhuma)
   - Problema: em `apps/server/src/push/notify.ts`, depois de `UNREGISTERED` o servidor faz `DELETE FROM push_tokens WHERE device_id = ?` sem conferir o token.
   - Correção: `DELETE FROM push_tokens WHERE device_id = ? AND token = ?`, com o token que foi usado no envio (nos dois pontos do arquivo).
   - Teste: `notify.test.ts`: o token foi trocado durante o envio; depois de `UNREGISTERED`, o token novo continua gravado.
