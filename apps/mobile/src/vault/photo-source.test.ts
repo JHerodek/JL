@@ -37,13 +37,23 @@ describe('foto do seletor na área +18', () => {
     expect(removed).toEqual(['file:///cache/foto.jpg']);
   });
 
-  it('apagar que falha não derruba o envio', async () => {
+  it('apagar que falha não derruba o envio e registra um aviso técnico, sem a URI', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { deps } = fakeDeps({
       remove: async () => {
         throw new Error('sem permissão');
       },
     });
 
-    await expect(withPhotoBytes('file:///x.jpg', deps, async () => 'ok')).resolves.toBe('ok');
+    try {
+      await expect(
+        withPhotoBytes('file:///cache/foto-secreta.jpg', deps, async () => 'ok'),
+      ).resolves.toBe('ok');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith('vault temp file cleanup failed');
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('foto-secreta');
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
