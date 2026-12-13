@@ -99,3 +99,46 @@ describe('SOS do próprio usuário não toca no próprio aparelho', () => {
     expect(state).toBe(start);
   });
 });
+
+describe('estado completo ao conectar (sos:state)', () => {
+  const active = { ...alert, id: 'alert-2' };
+  const ringing: IncomingSos = { status: 'ringing', alert, updates: 0 };
+
+  it('ringing + lista vazia vira encerrado (o "Estou bem" perdido na queda)', () => {
+    const state = applyIncomingSos(ringing, 'state', { alerts: [] }, ME);
+
+    expect(state).toEqual({ status: 'ended', alert: { ...alert, status: 'resolved' } });
+    expect(alertScreenStateOf(state)).toBe('ended');
+  });
+
+  it('ringing + lista com o mesmo alerta continua tocando', () => {
+    expect(applyIncomingSos(ringing, 'state', { alerts: [alert] }, ME)).toBe(ringing);
+  });
+
+  it('nenhum + alerta do parceiro na lista vira ringing', () => {
+    const state = applyIncomingSos(NO_INCOMING, 'state', { alerts: [alert] }, ME);
+
+    expect(state).toEqual({ status: 'ringing', alert, updates: 0 });
+  });
+
+  it('nenhum + lista vazia continua sem alerta', () => {
+    expect(applyIncomingSos(NO_INCOMING, 'state', { alerts: [] }, ME)).toBe(NO_INCOMING);
+  });
+
+  it('a lista não traz alerta próprio: continua sem alerta', () => {
+    const own = { ...alert, id: 'alert-own', userId: ME };
+
+    expect(applyIncomingSos(NO_INCOMING, 'state', { alerts: [own] }, ME)).toBe(NO_INCOMING);
+  });
+
+  it('payload de estado fora do formato é ignorado', () => {
+    expect(applyIncomingSos(ringing, 'state', { alerts: 'nope' }, ME)).toBe(ringing);
+    expect(applyIncomingSos(NO_INCOMING, 'state', undefined, ME)).toBe(NO_INCOMING);
+  });
+
+  it('a lista traz só outro alerta: o alerta da tela não está mais ativo e vira encerrado', () => {
+    const state = applyIncomingSos(ringing, 'state', { alerts: [active] }, ME);
+
+    expect(state).toEqual({ status: 'ended', alert: { ...alert, status: 'resolved' } });
+  });
+});

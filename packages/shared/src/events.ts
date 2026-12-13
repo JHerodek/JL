@@ -16,6 +16,7 @@ export const SOCKET_EVENTS = {
   sosTrigger: 'sos:trigger',
   sosLocation: 'sos:location',
   sosResolve: 'sos:resolve',
+  sosState: 'sos:state',
   listItemUpdated: 'list:item-updated',
   listState: 'list:state',
   moodUpdate: 'mood:update',

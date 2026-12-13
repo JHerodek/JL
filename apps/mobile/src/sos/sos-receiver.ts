@@ -18,6 +18,7 @@ export function useSosReceiver(token: string | undefined, userId: string | undef
     socket.on(SOCKET_EVENTS.sosTrigger, (payload) => receiveSosEvent('trigger', payload, userId));
     socket.on(SOCKET_EVENTS.sosLocation, (payload) => receiveSosEvent('location', payload, userId));
     socket.on(SOCKET_EVENTS.sosResolve, (payload) => receiveSosEvent('resolve', payload, userId));
+    socket.on(SOCKET_EVENTS.sosState, (payload) => receiveSosEvent('state', payload, userId));
     return () => socket.disconnect();
   }, [token, userId]);
 }
