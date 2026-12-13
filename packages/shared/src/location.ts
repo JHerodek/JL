@@ -14,3 +14,20 @@ export const locationUpdatePayloadSchema = z
   .strict();
 
 export type LocationUpdatePayload = z.infer<typeof locationUpdatePayloadSchema>;
+
+/** Última posição de uma pessoa do casal, como o servidor repassa e devolve. */
+export const locationEntrySchema = z
+  .object({
+    userId: z.string().min(1),
+    latitude: z.number().finite().min(-90).max(90),
+    longitude: z.number().finite().min(-180).max(180),
+    accuracyM: z.number().nonnegative().max(100_000).optional(),
+    takenAt: z.iso.datetime(),
+  })
+  .strict();
+
+/** Estado enviado a quem conecta: a última posição de cada pessoa do casal. */
+export const locationStateSchema = z.object({ locations: z.array(locationEntrySchema) });
+
+export type LocationEntry = z.infer<typeof locationEntrySchema>;
+export type LocationState = z.infer<typeof locationStateSchema>;

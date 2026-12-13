@@ -9,6 +9,8 @@ import { MEDIA_MAX_UPLOAD_BYTES } from '@lj/shared';
 import { registerMediaRoutes } from './media/routes.js';
 import type { PushSender } from './push/fcm.js';
 import { registerPushRoutes } from './push/routes.js';
+import { registerDatesRoutes } from './dates/routes.js';
+import { registerAgendaRoutes } from './agenda/routes.js';
 import { registerMessageRoutes } from './messages/routes.js';
 import { registerVaultRoutes } from './vault/routes.js';
 import { registerVaultMediaRoutes } from './vault/media-routes.js';
@@ -27,6 +29,8 @@ export interface BuildAppOptions {
   mediaDir?: string;
   /** Envio de push. Sem ele (desenvolvimento, testes) o servidor não avisa ninguém. */
   push?: PushSender;
+  /** Janela do aviso silencioso do desenho, em ms (testes usam valor curto). */
+  drawingPushDelayMs?: number;
   /** Destino dos logs (testes verificam o que sai). Padrão: stdout. */
   logStream?: Writable;
 }
@@ -49,6 +53,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     mediaDir = 'data/media',
     push,
     logStream,
+    drawingPushDelayMs,
   } = options;
   const app = Fastify({ logger: logger ? loggerOptions(logStream) : false });
 
@@ -98,11 +103,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerVaultMediaRoutes(app, { db, mediaDir, now });
   registerMediaRoutes(app, { db, mediaDir, now });
   registerPushRoutes(app, db);
+  registerDatesRoutes(app, db, now);
+  registerAgendaRoutes(app, db, now);
 
   const io = attachGateway(app.server, {
     db,
     now,
     ...(push ? { push } : {}),
+    ...(drawingPushDelayMs !== undefined ? { drawingPushDelayMs } : {}),
     logError: (message, error) => app.log.error({ err: serializeError(error) }, message),
   });
   // io.close() fecharia o servidor HTTP que o Fastify também fecha; aqui basta

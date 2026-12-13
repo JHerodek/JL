@@ -5,18 +5,27 @@ import type { Database } from 'better-sqlite3';
 import {
   SOCKET_EVENTS,
   clearDrawingPayloadSchema,
+  listChangeSchema,
+  locationUpdatePayloadSchema,
+  moodUpdatePayloadSchema,
   markMessageReadPayloadSchema,
   sendDrawingStrokesPayloadSchema,
   sendMessagePayloadSchema,
   sendVaultMessagePayloadSchema,
+  sosPositionPayloadSchema,
+  sosResolvePayloadSchema,
 } from '@lj/shared';
 
 import { authenticateToken, type AuthContext } from '../auth/auth.js';
 import { AppError } from '../auth/errors.js';
 import { markMessageRead, sendMessage, type MessageOptions } from '../messages/messages.js';
-import { notifyPartner, type PushKind } from '../push/notify.js';
+import { notifyPartner, notifyPartnerSilently, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
+import { listLocations, saveLocation } from '../location/location.js';
+import { applyListChange, listItems } from '../lists/lists.js';
+import { listMoods, saveMood } from '../mood/mood.js';
+import { activeAlertsOfPartner, resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -29,6 +38,8 @@ export interface GatewayOptions extends MessageOptions {
   db: Database;
   /** Avisa a outra pessoa quando chega mensagem. Opcional: sem ele, não há push. */
   push?: PushSender;
+  /** Espera antes do aviso silencioso do desenho, para juntar traços seguidos (padrão 3 s). */
+  drawingPushDelayMs?: number;
   /** Erros inesperados vão para cá, sem conteúdo de mensagem. */
   logError?: (message: string, error: unknown) => void;
 }
@@ -51,6 +62,32 @@ export function coupleRoom(coupleId: string): string {
  */
 export function attachGateway(httpServer: HttpServer, options: GatewayOptions): Server {
   const { db, logError = () => undefined } = options;
+  // Avisos silenciosos do desenho, um por casal e autor: traços seguidos viram um aviso só.
+  const pendingDrawingPush = new Map<string, ReturnType<typeof setTimeout>>();
+  function scheduleDrawingPush(coupleId: string, senderId: string): void {
+    const sender = options.push;
+    const sendSilent = sender?.sendSilent;
+    if (!sender || !sendSilent) {
+      return;
+    }
+    const key = `${coupleId}:${senderId}`;
+    if (pendingDrawingPush.has(key)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingDrawingPush.delete(key);
+      void notifyPartnerSilently({
+        db,
+        sender: { ...sender, sendSilent },
+        coupleId,
+        senderId,
+        data: { kind: 'drawing' },
+        logError: (message) => logError(message, undefined),
+      }).catch((error: unknown) => logError('falha ao montar aviso silencioso', error));
+    }, options.drawingPushDelayMs ?? 3000);
+    pendingDrawingPush.set(key, timer);
+  }
+
   const io = new Server(httpServer, { serveClient: false });
 
   io.use((socket, next) => {
@@ -69,6 +106,154 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
     // Quem conecta (ou reconecta) recebe o desenho atual do casal.
     socket.emit(SOCKET_EVENTS.drawingState, {
       strokes: listStrokes(db, { coupleId: socket.data.auth.coupleId }),
+    });
+    socket.emit(SOCKET_EVENTS.locationState, {
+      locations: listLocations(db, { coupleId: socket.data.auth.coupleId }),
+    });
+    socket.emit(SOCKET_EVENTS.listState, listItems(db, { coupleId: socket.data.auth.coupleId }));
+    socket.emit(SOCKET_EVENTS.moodState, listMoods(db, { coupleId: socket.data.auth.coupleId }));
+
+    // Alerta de SOS do parceiro ainda ativo: quem conecta agora (app fechado antes) também recebe.
+    for (const alert of activeAlertsOfPartner(db, {
+      coupleId: socket.data.auth.coupleId,
+      userId: socket.data.auth.userId,
+    })) {
+      socket.emit(SOCKET_EVENTS.sosTrigger, alert);
+    }
+
+    socket.on(SOCKET_EVENTS.locationUpdate, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        locationUpdatePayloadSchema,
+        payload,
+        (data, auth) => {
+          const entry = saveLocation(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.locationUpdate, entry);
+          return entry;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosTrigger, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosPositionPayloadSchema,
+        payload,
+        (data, auth) => {
+          const result = triggerSos(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          const room = socket.to(coupleRoom(auth.coupleId));
+          if (result.created) {
+            room.emit(SOCKET_EVENTS.sosTrigger, result.alert);
+            if (options.push) {
+              // Aviso de emergência: texto fixo, sem quem enviou nem coordenadas.
+              void notifyPartner({
+                db,
+                sender: options.push,
+                coupleId: auth.coupleId,
+                senderId: auth.userId,
+                senderName: auth.name,
+                kind: 'text',
+                body: SOS_PUSH_BODY,
+                channelId: SOS_PUSH_CHANNEL,
+                logError: (message) => logError(message, undefined),
+              }).catch((error: unknown) => logError('falha ao montar notificação push', error));
+            }
+          } else {
+            room.emit(SOCKET_EVENTS.sosLocation, result.alert);
+          }
+          return result.alert;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosLocation, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosPositionPayloadSchema,
+        payload,
+        (data, auth) => {
+          const alert = updateSosLocation(db, {
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosLocation, alert);
+          return alert;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosResolve, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosResolvePayloadSchema,
+        payload,
+        (_data, auth) => {
+          const result = resolveSos(db, { userId: auth.userId, now: options.now() });
+          if (result?.changed) {
+            socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosResolve, result.alert);
+          }
+          return { resolved: result?.changed ?? false };
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.moodUpdate, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        moodUpdatePayloadSchema,
+        payload,
+        (data, auth) => {
+          const entry = saveMood(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            mood: data.mood,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.moodUpdate, entry);
+          return entry;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.listItemUpdated, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        listChangeSchema,
+        payload,
+        (data, auth) => {
+          const item = applyListChange(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            change: data,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.listItemUpdated, item);
+          return item;
+        },
+        logError,
+      );
     });
 
     socket.on(SOCKET_EVENTS.messageNew, (payload: unknown, ack?: unknown) => {
@@ -148,6 +333,9 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
               .to(coupleRoom(auth.coupleId))
               .emit(SOCKET_EVENTS.drawingStroke, { strokes: added });
           }
+          if (added.length > 0) {
+            scheduleDrawingPush(auth.coupleId, auth.userId);
+          }
           return { saved: added.length };
         },
         logError,
@@ -162,6 +350,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
         payload,
         (data, auth) => {
           clearDrawing(db, { coupleId: auth.coupleId });
+          scheduleDrawingPush(auth.coupleId, auth.userId);
           socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.drawingClear, { id: data.id });
           return { cleared: true };
         },
@@ -210,6 +399,11 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
 
   return io;
 }
+
+/** Texto do aviso de SOS. Fixo: não mostra quem enviou nem a posição. */
+const SOS_PUSH_BODY = 'Alerta de SOS: seu parceiro precisa de você.';
+/** Canal de alarme do app (criado no aparelho, com permissão para tocar no Não Perturbe). */
+const SOS_PUSH_CHANNEL = 'sos-alarm';
 
 /** Tipo do aviso: texto quando não há mídia. */
 function pushKindOf(mediaKind: 'image' | 'audio' | 'video' | null): PushKind {

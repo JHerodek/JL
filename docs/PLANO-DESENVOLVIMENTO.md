@@ -206,7 +206,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/drawing/snapshot*`.
   - Aceite: teste da função que gera o PNG a partir dos traços (com mock do Skia).
 
-- [ ] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05) Parcial: a imagem atualiza com o app aberto e o widget mostra o último PNG salvo; a atualização com o app fechado depende de push silencioso (pendente).
+- [x] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05) Código pronto: com o app fechado, um push silencioso de dados (`kind: drawing`) acorda a tarefa em segundo plano, que busca o desenho e atualiza o widget; a validação no aparelho é checklist manual no PR.
   - Arquivos: `apps/mobile/src/widget/`, config plugin no `app.config.ts`.
   - Dúvida a perguntar: "F4-T04: como implementar o widget Android?" Opções: "Biblioteca react-native-android-widget com config plugin do Expo (Recomendado): widget em JSX, sem código nativo próprio; confirmar compatibilidade com a versão do Expo" / "Módulo nativo próprio em Kotlin (Expo Modules API): controle total, mais trabalho" / "Sem widget; só notificação com a imagem".
   - Atualização do widget: push silencioso ou tarefa em segundo plano quando chega desenho novo.
@@ -218,28 +218,28 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/location/` (`expo-location` + `expo-task-manager`), permissões no `app.config.ts`.
   - Aceite: teste da lógica que só envia quando a posição muda além de um limiar ou passa um intervalo; checklist: permissão "sempre", ícone de pausa, consumo de bateria aceitável num dia.
 
-- [ ] **F5-T02** — Servidor: receber e repassar localização (P0, 0.5d, depende de: F1-T04)
+- [x] **F5-T02** — Servidor: receber e repassar localização (P0, 0.5d, depende de: F1-T04)
   - Arquivos: `apps/server/src/location/`, evento `location:update`.
   - Dúvida a perguntar: "F5-T02: o servidor guarda histórico de localização?" Opções: "Só a última posição de cada um (Recomendado): menos dado sensível guardado" / "Histórico das últimas 24 h" / "Histórico completo".
   - Aceite: testes do repasse e do armazenamento conforme a decisão; logs sem coordenadas.
 
-- [ ] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02, F1-T07)
+- [x] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02, F1-T07)
   - Arquivos: `apps/mobile/app/(tabs)/map.tsx`.
   - Dúvida a perguntar: "F5-T03: qual mapa usar?" Opções: "react-native-maps com OpenStreetMap (Recomendado): sem chave de API do Google" / "react-native-maps com Google Maps: visual familiar, exige chave de API no Google Cloud".
   - Aceite: teste do componente com posições mockadas; checklist no aparelho.
 
-- [ ] **F5-T04** — Servidor: eventos de SOS e push de alta prioridade (P0, 1d, depende de: F5-T02, F2-T05)
+- [x] **F5-T04** — Servidor: eventos de SOS e push de alta prioridade (P0, 1d, depende de: F5-T02, F2-T05)
   - Arquivos: `apps/server/src/sos/`, migração `sos_alerts`, eventos `sos:trigger`, `sos:location`, `sos:resolve` em `packages/shared`.
   - Comportamento: `sos:trigger` (com localização) cria um alerta ativo e envia ao parceiro um evento Socket.IO e um push FCM de prioridade alta; `sos:location` repassa a posição atualizada; `sos:resolve` ("Estou bem") encerra o alerta e avisa o parceiro. Um alerta ativo por pessoa; disparo repetido não duplica.
   - Aceite: testes com dois clientes cobrindo disparo, repasse de localização, encerramento, disparo duplicado e push mockado com prioridade alta; logs sem coordenadas.
 
-- [ ] **F5-T05** — App: botão SOS fixo no cabeçalho (segurar 2 s) e envio da localização ao vivo (P0, 1d, depende de: F5-T04, F5-T01, F1-T07)
+- [x] **F5-T05** — App: botão SOS fixo no cabeçalho (segurar 2 s) e envio da localização ao vivo (P0, 1d, depende de: F5-T04, F5-T01, F1-T07)
   - Arquivos: `apps/mobile/src/sos/` (`SosButton`, estado do alerta), `Header` do tema.
   - Especificação: `docs/DESIGN.md` seção 5. Botão em todas as telas, inclusive na área +18; anel de progresso de 2 s; vibração; faixa "SOS enviado" com "Estou bem". Após o disparo, envia a localização a cada 15 s por até 30 min ou até "Estou bem".
   - Dúvida a perguntar: "F5-T05: o SOS envia a localização mesmo se o compartilhamento estiver pausado?" Opções: "Sim, o SOS ignora a pausa (Recomendado): numa emergência a posição é o que importa" / "Não, respeita a pausa e envia só o alerta".
   - Aceite: testes do gesto (soltar antes de 2 s não dispara; 2 s dispara uma vez), do intervalo de envio e do encerramento; checklist: segurar o botão em várias telas, inclusive na área +18.
 
-- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03)
+- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03) Parcial: com o app aberto, o alarme toca em loop, vibra e abre a tela cheia com o mapa; com o app fechado, o aviso chega pelo push do canal de alarme, mas a tela cheia e o alarme em loop dependem de tela cheia nativa (pendente).
   - Arquivos: `apps/mobile/src/sos/receiver*`, canal de notificação de alarme no `app.config.ts`, tela `app/sos-alert.tsx`.
   - Comportamento: notificação de alta prioridade com som de alarme mesmo no silencioso, vibração contínua e abertura em tela cheia; tela com mapa e posição ao vivo, horário do disparo e aviso quando o parceiro tocar "Estou bem".
   - Dúvida a perguntar: "F5-T06: o alarme do SOS deve tocar mesmo com o celular em Não Perturbe?" Opções: "Sim, pedindo a permissão de acesso ao Não Perturbe na configuração (Recomendado): emergência não pode ser silenciada" / "Não, só toca se o celular não estiver em Não Perturbe".
@@ -247,20 +247,20 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F6 — Dia a dia
 
-- [ ] **F6-T01** — Contador de dias juntos e datas especiais com contagem regressiva (P1, 1d, depende de: F1-T05, F1-T07)
+- [x] **F6-T01** — Contador de dias juntos e datas especiais com contagem regressiva (P1, 1d, depende de: F1-T05, F1-T07)
   - Arquivos: `apps/server/src/dates/`, `apps/mobile/app/(tabs)/daily/`.
   - `[PREENCHER]` data de início do relacionamento (configurada no app, não no código).
   - Aceite: testes do cálculo de dias e da próxima data (inclusive anos bissextos e datas anuais).
 
-- [ ] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05, F1-T07)
+- [x] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/lists/`, `apps/mobile/src/lists/`.
   - Aceite: testes com dois clientes: item criado, marcado e removido sincroniza; edição simultânea resolve por última escrita com timestamp do servidor.
 
-- [ ] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05, F1-T07)
+- [x] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/mood/`, `apps/mobile/src/mood/`.
   - Aceite: teste do evento `mood:update` e da exibição do humor do outro.
 
-- [ ] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05, F1-T07)
+- [x] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/agenda/`, `apps/mobile/src/agenda/`.
   - Aceite: testes de CRUD de compromissos e do agendamento de lembrete local (`expo-notifications`, mockado); checklist: lembrete toca nos dois celulares.
 
@@ -308,6 +308,15 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F3-T07 | O que fazer com os achados de privacidade não bloqueantes? | Tarefa F3-T07 de hardening: overlay no segundo plano, URLs de mídia fora dos logs e log de erro 500 |
 | 2026-12-13 | F3-T05 | Como tocar áudio e vídeo da área (o player precisa de arquivo)? | Decifrado sob demanda num arquivo temporário privado do cache, apagado ao sair da área (privacy.md); limite de tamanho por tipo no servidor (`?kind=`), igual à mídia comum |
 | 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
+| 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
+| 2026-12-13 | F5-T05 | O SOS envia a localização mesmo se o compartilhamento estiver pausado? | Sim, o SOS ignora a pausa (a pausa continua valendo para a localização comum) |
+| 2026-12-13 | F4-T04 | Como o widget atualiza com o app fechado? | Push silencioso de dados (Recomendado): aviso sem notificação, janela de 3 s para agrupar traços, tarefa em segundo plano que busca o desenho e renderiza com a proporção salva |
+| 2026-12-13 | F5-T03 | Qual mapa usar na tela de localização dos dois? | react-native-maps com OpenStreetMap (sem chave de API do Google) |
+| 2026-12-13 | F5-T06 | O alarme do SOS deve tocar mesmo com o celular em Não Perturbe? | Sim, pedindo a permissão de acesso ao Não Perturbe (canal de alarme com permissão para furar o modo) |
+| 2026-12-13 | F6-T01 | Como contar os dias juntos e as datas especiais? | Dia de início e datas especiais guardados no servidor (os dois celulares veem a mesma lista); dia do início conta como 0; data especial repete todo ano; 29/fev em ano comum cai em 1/mar. Tomada pelo Claude na implementação, sem pergunta; revisar se preferirem outra regra |
+| 2026-12-13 | F6-T02 | Como apagar e resolver edições simultâneas nas listas? | Apagar marca o item como removido (sincroniza a remoção); cada campo tem última escrita vence pelo horário do servidor. Tomada pelo Claude na implementação, sem pergunta |
+| 2026-12-13 | F6-T04 | Como disparar o lembrete da agenda? | Lembrete local em cada celular (expo-notifications), agendado a partir da lista do servidor ao abrir a aba de dia a dia; não usa push. Tomada pelo Claude na implementação, sem pergunta |
+| 2026-12-13 | F6-T03 | Quais humores existem e como o parceiro os vê? | Seis opções fixas (Feliz, Tranquilo(a), Cansado(a), Triste, Animado(a), Estressado(a)); última escolha de cada um, sem histórico; tocar de novo limpa. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes

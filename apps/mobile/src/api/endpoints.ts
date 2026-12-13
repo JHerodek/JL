@@ -1,9 +1,19 @@
 import {
+  agendaResponseSchema,
+  appointmentSchema,
+  datesResponseSchema,
+  specialDateSchema,
   joinPairingResponseSchema,
   listMessagesResponseSchema,
   meResponseSchema,
   startPairingResponseSchema,
+  type AgendaResponse,
+  type Appointment,
+  type AppointmentRequest,
+  type DatesResponse,
   type JoinPairingRequest,
+  type SpecialDate,
+  type SpecialDateRequest,
   type ListMessagesResponse,
   type MeResponse,
   type StartPairingResponse,
@@ -43,6 +53,50 @@ export function createEndpoints(client: ApiClient) {
       return client.request('/api/v1/devices/push-token', {
         method: 'PUT',
         body: { token },
+        parser: { parse: () => undefined },
+      });
+    },
+
+    /** Compromissos do casal, do mais próximo (F6-T04). */
+    listAppointments(): Promise<AgendaResponse> {
+      return client.request('/api/v1/agenda', { parser: agendaResponseSchema });
+    },
+
+    addAppointment(body: AppointmentRequest): Promise<Appointment> {
+      return client.request('/api/v1/agenda', { method: 'POST', body, parser: appointmentSchema });
+    },
+
+    deleteAppointment(id: string): Promise<void> {
+      return client.request(`/api/v1/agenda/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        parser: { parse: () => undefined },
+      });
+    },
+
+    /** Dia de início e datas especiais do casal (F6-T01). */
+    getDates(): Promise<DatesResponse> {
+      return client.request('/api/v1/dates', { parser: datesResponseSchema });
+    },
+
+    setStartDate(startedOn: string): Promise<void> {
+      return client.request('/api/v1/dates/start', {
+        method: 'PUT',
+        body: { startedOn },
+        parser: { parse: () => undefined },
+      });
+    },
+
+    addSpecialDate(body: SpecialDateRequest): Promise<SpecialDate> {
+      return client.request('/api/v1/dates/special', {
+        method: 'POST',
+        body,
+        parser: specialDateSchema,
+      });
+    },
+
+    deleteSpecialDate(id: string): Promise<void> {
+      return client.request(`/api/v1/dates/special/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
         parser: { parse: () => undefined },
       });
     },

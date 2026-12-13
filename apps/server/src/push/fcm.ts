@@ -9,10 +9,20 @@ export interface PushMessage {
   token: string;
   title: string;
   body: string;
+  /** Canal de notificação do Android. Sem ele, o canal padrão. */
+  channelId?: string;
+}
+
+/** Aviso sem notificação: o app acorda em segundo plano com estes dados (F4-T04). */
+export interface SilentPushMessage {
+  token: string;
+  data: Record<string, string>;
 }
 
 export interface PushSender {
   send(message: PushMessage): Promise<PushOutcome>;
+  /** Push de dados sem notificação. Opcional: o FCM real tem; testes podem omitir. */
+  sendSilent?(message: SilentPushMessage): Promise<PushOutcome>;
 }
 
 /** Campos do JSON da conta de serviço do Google (só os que usamos). */
@@ -78,7 +88,29 @@ export function createFcmSender(options: FcmOptions): PushSender {
     return cached.token;
   }
 
+  async function post(token: string, message: unknown): Promise<PushOutcome> {
+    try {
+      const access = await accessToken();
+      const response = await doFetch(sendUrl, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ message: { token, ...(message as object) } }),
+      });
+      if (response.ok) {
+        return 'sent';
+      }
+      const json = (await response.json().catch(() => undefined)) as unknown;
+      return isUnregistered(json) ? 'unregistered' : 'failed';
+    } catch {
+      // Sem conteúdo no log: só o fato de a falha ter acontecido.
+      return 'failed';
+    }
+  }
+
   return {
+    async sendSilent(message: SilentPushMessage): Promise<PushOutcome> {
+      return post(message.token, { data: message.data, android: { priority: 'HIGH' } });
+    },
     async send(message: PushMessage): Promise<PushOutcome> {
       try {
         const access = await accessToken();
@@ -92,7 +124,10 @@ export function createFcmSender(options: FcmOptions): PushSender {
             message: {
               token: message.token,
               notification: { title: message.title, body: message.body },
-              android: { priority: 'HIGH' },
+              android: {
+                priority: 'HIGH',
+                ...(message.channelId ? { notification: { channel_id: message.channelId } } : {}),
+              },
             },
           }),
         });

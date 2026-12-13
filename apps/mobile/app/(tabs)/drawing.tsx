@@ -10,6 +10,7 @@ import { mergeStrokes, readDrawingState } from '../../src/drawing/drawing-state'
 import { sendClearDrawing, sendStrokeBatch } from '../../src/drawing/drawing-sync';
 import { StrokeBatcher } from '../../src/drawing/stroke-batcher';
 import { strokePath } from '../../src/drawing/skia-path';
+import { saveDrawingAspect } from '../../src/drawing/drawing-aspect';
 import { renderDrawingPng } from '../../src/drawing/snapshot';
 import { skiaSnapshotDeps } from '../../src/drawing/snapshot-skia';
 import { WIDGET_PNG_WIDTH } from '../../src/widget/DrawingWidget';
@@ -71,6 +72,8 @@ export default function DrawingScreen() {
   useEffect(() => {
     if (size.width > 0 && size.height > 0) {
       widgetRef.current?.schedule(strokes, size.width / size.height);
+      // A tarefa em segundo plano usa esta proporção para renderizar com o app fechado (F4-T04).
+      void saveDrawingAspect(size.width / size.height).catch(() => undefined);
     }
   }, [strokes, size]);
 
