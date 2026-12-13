@@ -202,7 +202,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/app/(tabs)/drawing.tsx`, `apps/mobile/src/drawing/`.
   - Aceite: teste do agrupamento de pontos em lotes (throttle); checklist: desenhar num celular e ver no outro.
 
-- [ ] **F4-T03** — Gerar imagem do desenho atual para o widget (P1, 0.5d, depende de: F4-T02)
+- [x] **F4-T03** — Gerar imagem do desenho atual para o widget (P1, 0.5d, depende de: F4-T02)
   - Arquivos: `apps/mobile/src/drawing/snapshot*`.
   - Aceite: teste da função que gera o PNG a partir dos traços (com mock do Skia).
 
