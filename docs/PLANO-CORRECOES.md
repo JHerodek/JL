@@ -110,7 +110,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: `trustProxy: true` no `Fastify(...)`. É seguro porque a porta 3000 só fica exposta na rede interna do Compose (`deploy/docker-compose.yml` usa `expose`, não `ports`).
   - Teste: `app.test.ts`: requisições com `X-Forwarded-For` diferentes têm limites separados.
 
-- [ ] **C-T14** — SOS: não guardar coordenadas de alertas encerrados (P2, confirmado, depende de: C-T02)
+- [x] **C-T14** — SOS: não guardar coordenadas de alertas encerrados (P2, confirmado, depende de: C-T02)
   - Problema: `resolveSos` (`apps/server/src/sos/sos.ts`) só muda o status; latitude e longitude ficam gravadas para sempre, formando histórico de posições, contra `privacy.md`.
   - Dúvida a perguntar: "C-T14: o que fazer com o alerta de SOS ao ser encerrado?" Opções:
     - "Apagar a linha ao encerrar, devolvendo o alerta montado em memória (Recomendado): nenhuma coordenada fica guardada e não precisa de migração"

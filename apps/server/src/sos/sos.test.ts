@@ -168,6 +168,26 @@ describe('SOS no servidor', () => {
     expect(activeCount()).toBe(0);
   });
 
+  it('depois de encerrar, nenhuma linha do usuário fica em sos_alerts (sem histórico de posição)', async () => {
+    const ana = client(couple.ana.token);
+    const joao = client(couple.joao.token);
+    await Promise.all([opened(ana), opened(joao)]);
+    await ana.emitWithAck(SOCKET_EVENTS.sosTrigger, position(-23.55));
+    await ana.emitWithAck(SOCKET_EVENTS.sosLocation, position(-23.56, '2026-12-13T10:05:00.000Z'));
+
+    const resolved = nextEvent<SosAlert>(joao, SOCKET_EVENTS.sosResolve);
+    await ana.emitWithAck(SOCKET_EVENTS.sosResolve, {});
+    expect((await resolved).status).toBe('resolved');
+
+    const rows = db
+      .prepare(
+        `SELECT COUNT(*) AS total FROM sos_alerts s
+         JOIN users u ON u.id = s.user_id WHERE u.name = ?`,
+      )
+      .get(couple.ana.name) as { total: number };
+    expect(rows.total).toBe(0);
+  });
+
   it('disparo repetido não duplica o alerta nem envia outro push', async () => {
     const ana = client(couple.ana.token);
     const joao = client(couple.joao.token);
