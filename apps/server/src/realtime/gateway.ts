@@ -2,12 +2,18 @@ import type { Server as HttpServer } from 'node:http';
 
 import { Server, type Socket } from 'socket.io';
 import type { Database } from 'better-sqlite3';
-import { SOCKET_EVENTS, markMessageReadPayloadSchema, sendMessagePayloadSchema } from '@lj/shared';
+import {
+  SOCKET_EVENTS,
+  markMessageReadPayloadSchema,
+  sendMessagePayloadSchema,
+  sendVaultMessagePayloadSchema,
+} from '@lj/shared';
 
 import { authenticateToken, type AuthContext } from '../auth/auth.js';
 import { AppError } from '../auth/errors.js';
 import { markMessageRead, sendMessage, type MessageOptions } from '../messages/messages.js';
 import { notifyPartner, type PushKind } from '../push/notify.js';
+import { sendVaultMessage } from '../vault/vault.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -109,6 +115,44 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
           );
           if (result.changed) {
             socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.messageRead, result.message);
+          }
+          return result.message;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.vaultNew, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sendVaultMessagePayloadSchema,
+        payload,
+        (data, auth) => {
+          const result = sendVaultMessage(
+            db,
+            {
+              id: data.id,
+              envelope: data.envelope,
+              coupleId: auth.coupleId,
+              senderId: auth.userId,
+            },
+            options,
+          );
+          if (result.created) {
+            socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.vaultNew, result.message);
+            if (options.push) {
+              // Aviso genérico: o tipo "text" diz só "enviou uma mensagem", sem indicar a área.
+              void notifyPartner({
+                db,
+                sender: options.push,
+                coupleId: auth.coupleId,
+                senderId: auth.userId,
+                senderName: auth.name,
+                kind: 'text',
+                logError: (message) => logError(message, undefined),
+              }).catch((error: unknown) => logError('falha ao montar notificação push', error));
+            }
           }
           return result.message;
         },

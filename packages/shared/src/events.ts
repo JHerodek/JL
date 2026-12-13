@@ -5,6 +5,7 @@
 export const SOCKET_EVENTS = {
   messageNew: 'message:new',
   messageRead: 'message:read',
+  vaultNew: 'vault:new',
 } as const;
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];
