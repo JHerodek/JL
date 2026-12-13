@@ -184,7 +184,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/vault/`, `apps/server/src/vault/`, `packages/shared/src/vault.ts`.
   - Aceite: teste de ida e volta da mídia cifrada; teste de que o servidor só guarda bytes opacos; limite de tamanho igual ao da mídia comum; nada vai para a galeria; checklist no aparelho com gravação e reprodução dentro da área.
 
-- [ ] **F3-T06** — Fila offline cifrada da área: mensagens sem conexão guardadas cifradas no aparelho e reenviadas ao reconectar (P1, 1d, depende de: F3-T04)
+- [x] **F3-T06** — Fila offline cifrada da área: mensagens sem conexão guardadas cifradas no aparelho e reenviadas ao reconectar (P1, 1d, depende de: F3-T04)
   - Arquivos: `apps/mobile/src/vault/`, `apps/mobile/src/crypto/`.
   - Aceite: teste de que a fila no aparelho guarda só envelopes cifrados; teste de reenvio sem duplicar (usa o id da mensagem, já idempotente no servidor); nada em texto claro no armazenamento; checklist no aparelho com modo avião.
 

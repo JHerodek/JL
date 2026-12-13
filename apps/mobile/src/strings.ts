@@ -30,6 +30,7 @@ export const strings = {
     openAudio: 'Abrir áudio',
     openVideo: 'Abrir vídeo',
     mediaFailed: 'Não foi possível abrir este arquivo.',
+    queued: 'Sem conexão. A mensagem fica guardada e será enviada ao reconectar.',
     micDenied: 'Precisamos do microfone para gravar áudio.',
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
