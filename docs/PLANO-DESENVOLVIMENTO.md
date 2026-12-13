@@ -214,7 +214,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F5 — Localização compartilhada e SOS
 
-- [ ] **F5-T01** — Envio de localização em segundo plano, com pausa (P0, 1.5d, depende de: F1-T05)
+- [x] **F5-T01** — Envio de localização em segundo plano, com pausa (P0, 1.5d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/location/` (`expo-location` + `expo-task-manager`), permissões no `app.config.ts`.
   - Aceite: teste da lógica que só envia quando a posição muda além de um limiar ou passa um intervalo; checklist: permissão "sempre", ícone de pausa, consumo de bateria aceitável num dia.
 
