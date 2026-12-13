@@ -93,6 +93,15 @@ export const strings = {
     partner: 'Parceiro(a)',
     empty: 'Ainda sem posição. Ela aparece quando os dois compartilham a localização.',
     attribution: '© OpenStreetMap',
+    statusSharing: 'Compartilhando sua localização com o parceiro.',
+    statusPaused: 'Localização pausada: o parceiro não vê sua posição.',
+    pause: 'Pausar',
+    resume: 'Retomar',
+    pauseRemoteFailed:
+      'Pausado aqui, mas não consegui avisar o servidor. Sua última posição pode continuar visível até a próxima conexão.',
+    resumeFailed:
+      'Não foi possível retomar. Confira a permissão de localização "o tempo todo" nas configurações do aparelho.',
+    toggleFailed: 'Não foi possível mudar agora. Tente de novo.',
   },
   sosAlert: {
     title: 'SOS do seu parceiro',

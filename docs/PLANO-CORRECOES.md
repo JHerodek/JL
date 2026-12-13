@@ -51,7 +51,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção (se a recomendada): em `packages/shared`, novo evento `locationPause: 'location:pause'` (payload vazio, validado com zod) e `locationPaused: 'location:paused'` (payload `{ userId }`). No gateway, `location:pause` apaga a linha do usuário em `locations`, responde o ack e emite `location:paused` para o parceiro. `location:update` depois da pausa volta a gravar normalmente. Logs sem coordenadas.
   - Teste: `location.test.ts` e `gateway.test.ts`: depois de `location:pause`, a linha some, o parceiro recebe `location:paused` e uma nova conexão do parceiro não recebe essa posição em `location:state`.
 
-- [ ] **C-T05** — Localização: botão de pausar e retomar no app (P0, confirmado, depende de: C-T04)
+- [x] **C-T05** — Localização: botão de pausar e retomar no app (P0, confirmado, depende de: C-T04)
   - Problema: `pauseSharing`/`resumeSharing` (`apps/mobile/src/location/location-sharing.ts`) não são usados em nenhuma tela. O aceite da F5-T01 pedia o ícone de pausa.
   - Correção: na tela `apps/mobile/app/(tabs)/map.tsx`, um botão que alterna pausar/retomar e mostra o estado atual (pausado ou compartilhando). Ao pausar: chame `pauseSharing()` e emita `location:pause` (C-T04). Ao retomar: `resumeSharing()`. Ao receber `location:paused` do parceiro, tire o marcador dele do mapa. Textos em `apps/mobile/src/strings.ts`; cores dos tokens de `apps/mobile/src/theme/` (`docs/DESIGN.md`). O SOS continua ignorando a pausa (decisão da F5-T05).
   - Teste: componente do mapa: o botão chama pausar e retomar e mostra o estado; `location:paused` remove o marcador do parceiro.
