@@ -1,18 +1,32 @@
 import type { Message } from '@lj/shared';
 
+/** Foto escolhida no aparelho, ainda não enviada. O arquivo fica no próprio aparelho. */
+export interface LocalMedia {
+  uri: string;
+  mimeType: string;
+  name: string;
+}
+
 /** Mensagem escrita no aparelho e ainda não confirmada pelo servidor. */
 export interface OutboxItem {
   id: string;
   text: string;
   createdAt: string;
+  /** Foto a enviar. Some da fila quando a mensagem for confirmada. */
+  media?: LocalMedia;
+  /** Id da mídia já enviada. Guardado para não reenviar a foto se só a mensagem falhar. */
+  mediaId?: string;
 }
 
 /** Resultado de uma tentativa de envio. */
 export type SendResult =
   /** Confirmada: o servidor devolveu a mensagem gravada. */
   | { kind: 'sent'; message: Message }
-  /** Sem conexão ou erro do servidor: tenta de novo depois, mantendo a ordem. */
-  | { kind: 'retry' }
+  /**
+   * Sem conexão ou erro do servidor: tenta de novo depois, mantendo a ordem. `patch` guarda
+   * o progresso (ex.: foto já enviada) antes da próxima tentativa.
+   */
+  | { kind: 'retry'; patch?: Pick<OutboxItem, 'mediaId'> }
   /** Recusada de forma definitiva (ex.: validação): sai da fila. */
   | { kind: 'rejected' };
 
@@ -58,12 +72,13 @@ export class Outbox {
     return [...this.items];
   }
 
-  async enqueue(text: string): Promise<OutboxItem> {
+  async enqueue(text: string, media?: LocalMedia): Promise<OutboxItem> {
     await this.load();
     const item: OutboxItem = {
       id: this.options.newId(),
       text,
       createdAt: (this.options.now ?? (() => new Date().toISOString()))(),
+      ...(media ? { media } : {}),
     };
     this.items.push(item);
     await this.options.store.save(this.items);
@@ -93,6 +108,10 @@ export class Outbox {
 
       const result = await this.options.send(item);
       if (result.kind === 'retry') {
+        if (result.patch) {
+          Object.assign(item, result.patch);
+          await this.options.store.save(this.items);
+        }
         return;
       }
 

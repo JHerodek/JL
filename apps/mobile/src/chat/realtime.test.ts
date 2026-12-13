@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import type { UploadResult } from '../media/upload';
+import type { OutboxItem } from '../outbox/outbox';
 import { sendOverSocket, type RealtimeSocket } from './realtime';
 
 function fakeSocket(connected: boolean, ack: () => Promise<unknown>): RealtimeSocket {
@@ -18,6 +20,7 @@ const message = {
   text: 'oi',
   createdAt: '2026-12-12T12:00:00.000Z',
   readAt: null,
+  mediaId: null,
 };
 
 describe('sendOverSocket', () => {
@@ -57,5 +60,90 @@ describe('sendOverSocket', () => {
 
     await expect(sendOverSocket(internal, item)).resolves.toEqual({ kind: 'retry' });
     await expect(sendOverSocket(timeout, item)).resolves.toEqual({ kind: 'retry' });
+  });
+});
+
+describe('sendOverSocket com foto', () => {
+  const mediaId = randomUUID();
+  const photoItem: OutboxItem = {
+    ...item,
+    media: { uri: 'file:///foto.jpg', mimeType: 'image/jpeg', name: 'foto.jpg' },
+  };
+
+  function recordingSocket(connected: boolean, ack: () => Promise<unknown>) {
+    const emitted: unknown[] = [];
+    const socket: RealtimeSocket = {
+      connected,
+      on() {},
+      emitWithAck: async (_event, payload) => {
+        emitted.push(payload);
+        return ack();
+      },
+      disconnect() {},
+    };
+    return { socket, emitted };
+  }
+
+  it('envia a foto antes e manda o mediaId junto da mensagem', async () => {
+    const { socket, emitted } = recordingSocket(true, async () => ({
+      data: { ...message, mediaId },
+    }));
+    const uploads: string[] = [];
+    const upload = async (): Promise<UploadResult> => {
+      uploads.push('foto');
+      return { kind: 'uploaded', mediaId, mediaKind: 'image' };
+    };
+
+    const result = await sendOverSocket(socket, photoItem, upload);
+
+    expect(uploads).toHaveLength(1);
+    expect(emitted[0]).toEqual({ id: item.id, text: 'oi', mediaId });
+    expect(result.kind).toBe('sent');
+  });
+
+  it('foto recusada pelo servidor vira recusa definitiva, sem enviar a mensagem', async () => {
+    const { socket, emitted } = recordingSocket(true, async () => ({ data: message }));
+
+    const result = await sendOverSocket(socket, photoItem, async () => ({ kind: 'rejected' }));
+
+    expect(result).toEqual({ kind: 'rejected' });
+    expect(emitted).toHaveLength(0);
+  });
+
+  it('falha no upload pede nova tentativa sem enviar a mensagem', async () => {
+    const { socket, emitted } = recordingSocket(true, async () => ({ data: message }));
+
+    const result = await sendOverSocket(socket, photoItem, async () => ({ kind: 'retry' }));
+
+    expect(result).toEqual({ kind: 'retry' });
+    expect(emitted).toHaveLength(0);
+  });
+
+  it('se a mensagem falhar depois do upload, guarda o mediaId para não reenviar a foto', async () => {
+    const { socket } = recordingSocket(true, async () => {
+      throw new Error('timeout');
+    });
+
+    const result = await sendOverSocket(socket, photoItem, async () => ({
+      kind: 'uploaded',
+      mediaId,
+      mediaKind: 'image',
+    }));
+
+    expect(result).toEqual({ kind: 'retry', patch: { mediaId } });
+  });
+
+  it('com mediaId já guardado, não envia a foto de novo', async () => {
+    const { socket, emitted } = recordingSocket(true, async () => ({
+      data: { ...message, mediaId },
+    }));
+    const itemWithId: OutboxItem = { ...photoItem, mediaId };
+
+    const result = await sendOverSocket(socket, itemWithId, async () => {
+      throw new Error('não deveria enviar a foto de novo');
+    });
+
+    expect(result.kind).toBe('sent');
+    expect(emitted[0]).toEqual({ id: item.id, text: 'oi', mediaId });
   });
 });

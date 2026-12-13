@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,10 +11,18 @@ import {
   View,
 } from 'react-native';
 
+import { API_URL } from '../../src/config';
 import { useChat } from '../../src/chat/use-chat';
 import { useSession } from '../../src/auth/session';
+import { mediaUrl } from '../../src/media/upload';
+import { pickPhotoFromLibrary, takePhoto, type PickResult } from '../../src/media/picker';
 import { strings } from '../../src/strings';
 import type { ConnectionStatus } from '../../src/chat/chat-controller';
+
+interface ImageSource {
+  uri: string;
+  headers?: Record<string, string>;
+}
 
 interface Row {
   key: string;
@@ -21,14 +30,19 @@ interface Row {
   mine: boolean;
   pending: boolean;
   readAt: string | null;
+  image?: ImageSource;
 }
 
-/** Tela de mensagens de texto: histórico, fila offline e estado da conexão. */
+/** Tela de mensagens: texto e fotos, histórico, fila offline e estado da conexão. */
 export default function ChatScreen() {
   const { session, signOut } = useSession();
-  const { state, send } = useChat();
+  const { state, send, sendPhoto } = useChat();
   const [draft, setDraft] = useState('');
+  const [pickerNotice, setPickerNotice] = useState<string | undefined>(undefined);
   const listRef = useRef<FlatList<Row>>(null);
+
+  const token = session?.token ?? '';
+  const authHeaders = { authorization: `Bearer ${token}` };
 
   const rows: Row[] = [
     ...state.messages.map((m) => ({
@@ -37,6 +51,9 @@ export default function ChatScreen() {
       mine: m.senderId === session?.userId,
       pending: false,
       readAt: m.readAt,
+      ...(m.mediaId
+        ? { image: { uri: mediaUrl(API_URL(), m.mediaId), headers: authHeaders } }
+        : {}),
     })),
     ...state.pending.map((item) => ({
       key: item.id,
@@ -44,6 +61,7 @@ export default function ChatScreen() {
       mine: true,
       pending: true,
       readAt: null,
+      ...(item.media ? { image: { uri: item.media.uri } } : {}),
     })),
   ];
 
@@ -57,6 +75,28 @@ export default function ChatScreen() {
     await send(text);
   }
 
+  async function handlePick(pick: () => Promise<PickResult>) {
+    const result = await pick();
+    switch (result.kind) {
+      case 'picked':
+        setPickerNotice(undefined);
+        await sendPhoto(result.media, draft);
+        setDraft('');
+        return;
+      case 'denied':
+        setPickerNotice(strings.chat.cameraDenied);
+        return;
+      case 'unsupported':
+        setPickerNotice(strings.chat.photoUnsupported);
+        return;
+      case 'cancelled':
+        return;
+    }
+  }
+
+  const notice = pickerNotice ?? state.notice;
+  const canSend = draft.trim() !== '';
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -69,7 +109,7 @@ export default function ChatScreen() {
         </Pressable>
       </View>
 
-      {state.notice ? <Text style={styles.notice}>{state.notice}</Text> : null}
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
       <FlatList
         ref={listRef}
@@ -79,7 +119,15 @@ export default function ChatScreen() {
         ListEmptyComponent={<Text style={styles.empty}>{strings.chat.empty}</Text>}
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
-            <Text style={styles.bubbleText}>{item.text}</Text>
+            {item.image ? (
+              <Image
+                accessibilityLabel={strings.chat.photoLabel}
+                source={item.image}
+                style={styles.photo}
+                resizeMode="cover"
+              />
+            ) : null}
+            {item.text !== '' ? <Text style={styles.bubbleText}>{item.text}</Text> : null}
             {item.pending ? <Text style={styles.meta}>{strings.chat.sending}</Text> : null}
             {item.mine && !item.pending && item.readAt ? (
               <Text style={styles.meta}>{strings.chat.read}</Text>
@@ -87,6 +135,23 @@ export default function ChatScreen() {
           </View>
         )}
       />
+
+      <View style={styles.attachRow}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.attach}
+          onPress={() => void handlePick(pickPhotoFromLibrary)}
+        >
+          <Text style={styles.attachText}>{strings.chat.attachLibrary}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.attach}
+          onPress={() => void handlePick(takePhoto)}
+        >
+          <Text style={styles.attachText}>{strings.chat.attachCamera}</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.composer}>
         <TextInput
@@ -99,8 +164,8 @@ export default function ChatScreen() {
         />
         <Pressable
           accessibilityRole="button"
-          disabled={draft.trim() === ''}
-          style={[styles.send, draft.trim() === '' && styles.sendDisabled]}
+          disabled={!canSend}
+          style={[styles.send, !canSend && styles.sendDisabled]}
           onPress={() => void handleSend()}
         >
           <Text style={styles.sendText}>{strings.chat.sendButton}</Text>
@@ -134,11 +199,21 @@ const styles = StyleSheet.create({
   notice: { color: '#B3261E', paddingHorizontal: 12 },
   list: { padding: 12, gap: 8, flexGrow: 1, justifyContent: 'flex-end' },
   empty: { textAlign: 'center', color: '#4A4A4F', marginTop: 40 },
-  bubble: { maxWidth: '80%', padding: 10, borderRadius: 12 },
+  bubble: { maxWidth: '80%', padding: 10, borderRadius: 12, gap: 6 },
   mine: { alignSelf: 'flex-end', backgroundColor: '#E3EEFF' },
   theirs: { alignSelf: 'flex-start', backgroundColor: '#F1F1F3' },
+  photo: { width: 220, height: 220, borderRadius: 8, backgroundColor: '#E0E0E4' },
   bubbleText: { fontSize: 16, color: '#1F1F1F' },
-  meta: { fontSize: 12, color: '#4A4A4F', marginTop: 4 },
+  meta: { fontSize: 12, color: '#4A4A4F' },
+  attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+  attach: {
+    borderWidth: 1,
+    borderColor: '#D0D0D4',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  attachText: { color: '#1F1F1F' },
   composer: { flexDirection: 'row', gap: 8, padding: 12, alignItems: 'flex-end' },
   input: {
     flex: 1,

@@ -10,13 +10,23 @@ export const messageSchema = z.object({
   text: z.string(),
   createdAt: z.iso.datetime(),
   readAt: z.iso.datetime().nullable(),
+  /** Foto (ou outra mídia) anexada à mensagem; null quando é só texto. */
+  mediaId: z.uuid().nullable(),
 });
 
-/** Payload de `message:new`. O id é gerado no aparelho, o que torna o reenvio seguro. */
-export const sendMessagePayloadSchema = z.object({
-  id: z.uuid(),
-  text: z.string().trim().min(1).max(MESSAGE_TEXT_MAX_LENGTH),
-});
+/**
+ * Payload de `message:new`. O id é gerado no aparelho, o que torna o reenvio seguro.
+ * Texto e mídia são opcionais, mas a mensagem precisa de pelo menos um dos dois.
+ */
+export const sendMessagePayloadSchema = z
+  .object({
+    id: z.uuid(),
+    text: z.string().trim().max(MESSAGE_TEXT_MAX_LENGTH).default(''),
+    mediaId: z.uuid().optional(),
+  })
+  .refine((payload) => payload.text.length > 0 || payload.mediaId !== undefined, {
+    message: 'Mensagem precisa de texto ou de mídia.',
+  });
 
 /** Payload de `message:read`. */
 export const markMessageReadPayloadSchema = z.object({

@@ -62,7 +62,13 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
         (data, auth) => {
           const result = sendMessage(
             db,
-            { id: data.id, text: data.text, coupleId: auth.coupleId, senderId: auth.userId },
+            {
+              id: data.id,
+              text: data.text,
+              mediaId: data.mediaId,
+              coupleId: auth.coupleId,
+              senderId: auth.userId,
+            },
             options,
           );
           if (result.created) {

@@ -4,7 +4,8 @@ import { createApiClient } from '../api/client';
 import { createEndpoints } from '../api/endpoints';
 import { API_URL } from '../config';
 import { useSession } from '../auth/session';
-import { Outbox } from '../outbox/outbox';
+import { uploadMedia } from '../media/upload';
+import { Outbox, type LocalMedia } from '../outbox/outbox';
 import { createOutboxStorage } from '../outbox/storage';
 import { newId } from '../lib/uuid';
 import { ChatController, type ChatState } from './chat-controller';
@@ -12,11 +13,17 @@ import { openRealtime, sendOverSocket } from './realtime';
 
 const EMPTY_STATE: ChatState = { messages: [], pending: [], status: 'connecting' };
 
+export interface ChatHandle {
+  state: ChatState;
+  send(text: string): Promise<void>;
+  sendPhoto(media: LocalMedia, caption?: string): Promise<void>;
+}
+
 /**
  * Liga a tela ao controlador do chat: abre o socket, carrega a fila e o histórico,
  * e reconecta sozinho. O socket só abre dentro do efeito (e fecha ao sair da tela).
  */
-export function useChat(): { state: ChatState; send(text: string): Promise<void> } {
+export function useChat(): ChatHandle {
   const { session } = useSession();
   const token = session?.token ?? null;
   const userId = session?.userId ?? null;
@@ -26,13 +33,13 @@ export function useChat(): { state: ChatState; send(text: string): Promise<void>
     if (!token || !userId) {
       return;
     }
-    const socket = openRealtime(API_URL(), token);
-    const endpoints = createEndpoints(
-      createApiClient({ baseUrl: API_URL(), getToken: async () => token }),
-    );
+    const baseUrl = API_URL();
+    const socket = openRealtime(baseUrl, token);
+    const endpoints = createEndpoints(createApiClient({ baseUrl, getToken: async () => token }));
     const outbox = new Outbox({
       store: createOutboxStorage(userId),
-      send: (item) => sendOverSocket(socket, item),
+      send: (item) =>
+        sendOverSocket(socket, item, (media) => uploadMedia({ baseUrl, token, media })),
       newId,
     });
     const next = new ChatController({
@@ -60,6 +67,9 @@ export function useChat(): { state: ChatState; send(text: string): Promise<void>
     state,
     send: async (text: string) => {
       await controller?.send(text);
+    },
+    sendPhoto: async (media: LocalMedia, caption?: string) => {
+      await controller?.sendPhoto(media, caption);
     },
   };
 }
