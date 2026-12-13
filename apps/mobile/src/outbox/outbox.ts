@@ -46,7 +46,21 @@ export interface OutboxOptions {
   send: (item: OutboxItem) => Promise<SendResult>;
   newId: () => string;
   now?: () => string;
+  /**
+   * Agenda `run` para depois de `delayMs` e devolve como cancelar. Padrão: setTimeout.
+   * Injetável para os testes.
+   */
+  schedule?: (run: () => void, delayMs: number) => () => void;
 }
+
+/** Espera da nova tentativa depois de um erro: 2 s, 4 s, 8 s... até 60 s. */
+const RETRY_BASE_MS = 2_000;
+const RETRY_MAX_MS = 60_000;
+
+const defaultSchedule = (run: () => void, delayMs: number): (() => void) => {
+  const timer = setTimeout(run, delayMs);
+  return () => clearTimeout(timer);
+};
 
 /**
  * Fila de envio offline. Guarda as mensagens até o servidor confirmar, envia na ordem em
@@ -57,6 +71,9 @@ export class Outbox {
   private items: OutboxItem[] = [];
   private loaded = false;
   private flushing: Promise<void> | null = null;
+  private cancelRetry: (() => void) | null = null;
+  /** Erros seguidos desde o último envio ou recusa: define a espera da próxima tentativa. */
+  private failures = 0;
 
   constructor(private readonly options: OutboxOptions) {}
 
@@ -90,12 +107,30 @@ export class Outbox {
    * em vez de enviar em paralelo.
    */
   flush(events: OutboxEvents = {}): Promise<void> {
+    // Um envio agora (ex.: ao reconectar) dispensa a tentativa agendada.
+    this.cancelRetries();
     if (!this.flushing) {
       this.flushing = this.run(events).finally(() => {
         this.flushing = null;
       });
     }
     return this.flushing;
+  }
+
+  /** Cancela a tentativa agendada. Chamar ao sair da tela. */
+  cancelRetries(): void {
+    this.cancelRetry?.();
+    this.cancelRetry = null;
+  }
+
+  private scheduleRetry(events: OutboxEvents): void {
+    const delayMs = Math.min(RETRY_BASE_MS * 2 ** this.failures, RETRY_MAX_MS);
+    this.failures += 1;
+    const schedule = this.options.schedule ?? defaultSchedule;
+    this.cancelRetry = schedule(() => {
+      this.cancelRetry = null;
+      void this.flush(events);
+    }, delayMs);
   }
 
   private async run(events: OutboxEvents): Promise<void> {
@@ -112,9 +147,11 @@ export class Outbox {
           Object.assign(item, result.patch);
           await this.options.store.save(this.items);
         }
+        this.scheduleRetry(events);
         return;
       }
 
+      this.failures = 0;
       this.items.shift();
       await this.options.store.save(this.items);
       if (result.kind === 'sent') {
