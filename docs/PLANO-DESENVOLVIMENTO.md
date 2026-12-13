@@ -188,7 +188,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/vault/`, `apps/mobile/src/crypto/`.
   - Aceite: teste de que a fila no aparelho guarda só envelopes cifrados; teste de reenvio sem duplicar (usa o id da mensagem, já idempotente no servidor); nada em texto claro no armazenamento; checklist no aparelho com modo avião.
 
-- [ ] **F3-T07** — Hardening de privacidade: overlay ao ir para o segundo plano, URLs de mídia fora dos logs de acesso e formato seguro do log de erro 500 (P1, 1d, depende de: F3-T04)
+- [x] **F3-T07** — Hardening de privacidade: overlay ao ir para o segundo plano, URLs de mídia fora dos logs de acesso e formato seguro do log de erro 500 (P1, 1d, depende de: F3-T04)
   - Arquivos: `apps/mobile/src/vault/`, `apps/server/src/app.ts`, `apps/server/src/`.
   - Aceite: `privacy-auditor` revisa o PR; teste de que o log de acesso não contém caminho de mídia nem cursor; teste de que o erro 500 não grava o objeto de erro inteiro; checklist no aparelho com os recentes.
 
