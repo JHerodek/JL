@@ -10,9 +10,14 @@ services:
       dockerfile: apps/server/Dockerfile
     image: lj-server:local
     restart: unless-stopped
+    environment:
+      # Conta de serviço do Firebase para o push (ver deploy/README.md, seção Push).
+      FCM_SERVICE_ACCOUNT_PATH: /run/secrets/fcm.json
     volumes:
       # SQLite e mídia ficam no volume, fora do container.
       - lj-data:/data
+      # JSON da conta de serviço do FCM: fica fora do git, só leitura.
+      - ./fcm-service-account.json:/run/secrets/fcm.json:ro
     # Só expõe a porta dentro da rede do Compose: quem fala com o mundo é o Caddy.
     expose:
       - '3000'

@@ -46,6 +46,17 @@ O servidor roda as migrações sozinho ao iniciar. Para ver o log:
 docker compose logs -f server
 ```
 
+### Push (FCM)
+
+Sem a conta de serviço do Firebase, o servidor sobe mas desliga o push: o parceiro não recebe aviso de mensagem, de SOS nem de atualização do widget com o app fechado.
+
+1. No console do Firebase, em Configurações do projeto > Contas de serviço, gere uma nova chave privada (arquivo JSON).
+2. Copie o JSON para `deploy/fcm-service-account.json` na máquina da AWS (ex.: com `scp`, feito por você).
+3. Deixe o arquivo legível pelo usuário `node` do container (uid 1000 na imagem `node`): `chmod 644 deploy/fcm-service-account.json`.
+4. Suba de novo com `docker compose up -d` (o `--build` não é preciso).
+
+O arquivo está no `.gitignore` e nunca vai para o git. Para conferir: `docker compose logs server` não deve mostrar "Push desligado".
+
 ## 5. Conferir
 
 Com o DNS já apontando, abra no navegador:
