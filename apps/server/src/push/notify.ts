@@ -56,7 +56,10 @@ export async function notifyPartner(options: NotifyOptions): Promise<void> {
       ...(channelId ? { channelId } : {}),
     });
     if (outcome === 'unregistered') {
-      db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(target.deviceId);
+      db.prepare('DELETE FROM push_tokens WHERE device_id = ? AND token = ?').run(
+        target.deviceId,
+        target.token,
+      );
     } else if (outcome === 'failed') {
       logError('falha ao enviar notificação push');
     }
@@ -92,7 +95,10 @@ export async function notifyPartnerSilently(options: SilentNotifyOptions): Promi
   for (const target of targets) {
     const outcome = await sender.sendSilent({ token: target.token, data });
     if (outcome === 'unregistered') {
-      db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(target.deviceId);
+      db.prepare('DELETE FROM push_tokens WHERE device_id = ? AND token = ?').run(
+        target.deviceId,
+        target.token,
+      );
     } else if (outcome === 'failed') {
       logError('falha ao enviar aviso silencioso');
     }
