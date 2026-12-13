@@ -1,4 +1,4 @@
-import { listVaultMessagesResponseSchema, type VaultMessage } from '@lj/shared';
+import { listVaultMessagesResponseSchema, type MediaKind, type VaultMessage } from '@lj/shared';
 
 export class VaultApiError extends Error {
   constructor(
@@ -41,13 +41,17 @@ async function failureCode(response: Response): Promise<string> {
   return 'UNKNOWN';
 }
 
-/** Envia os bytes cifrados da foto e devolve o id que o servidor gerou. */
+/**
+ * Envia os bytes cifrados de um arquivo (foto, áudio ou vídeo) e devolve o id que o servidor
+ * gerou. O tipo vai na URL só para o servidor aplicar o limite de tamanho da mídia comum.
+ */
 export async function uploadVaultMedia(
   options: VaultApiOptions,
   ciphertext: Uint8Array,
+  kind: MediaKind = 'image',
 ): Promise<{ id: string }> {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const response = await fetchImpl(`${options.baseUrl}/api/v1/vault/media`, {
+  const response = await fetchImpl(`${options.baseUrl}/api/v1/vault/media?kind=${kind}`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${options.token}`,

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Database } from 'better-sqlite3';
+import { mediaKindSchema } from '@lj/shared';
 import { z } from 'zod';
 
 import { AppError } from '../auth/errors.js';
@@ -13,6 +14,9 @@ export interface VaultMediaRouteOptions {
 }
 
 const idParams = z.uuid();
+
+/** Tipo informado pelo app na rota de envio: define o limite de tamanho (foto, áudio ou vídeo). */
+const uploadQuerySchema = z.object({ kind: mediaKindSchema.default('image') });
 
 /**
  * POST /api/v1/vault/media (corpo: bytes cifrados, application/octet-stream) e
@@ -41,10 +45,15 @@ export function registerVaultMediaRoutes(
         if (!Buffer.isBuffer(request.body)) {
           throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envie bytes cifrados.');
         }
+        const query = uploadQuerySchema.safeParse(request.query);
+        if (!query.success) {
+          throw new AppError(400, 'VALIDATION_ERROR', 'Tipo de mídia inválido.');
+        }
         const stored = storeVaultMedia(db, {
           mediaDir,
           coupleId: auth.coupleId,
           uploaderId: auth.userId,
+          kind: query.data.kind,
           content: request.body,
           now: now(),
         });
