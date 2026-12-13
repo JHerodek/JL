@@ -35,6 +35,7 @@ import { openRealtime, type RealtimeSocket } from '../chat/realtime';
 import { newId } from '../lib/uuid';
 import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
+import { fetchVaultPages } from './vault-sync';
 import { devicePrivateFileSink } from './private-files.device';
 import { sendQueuedEnvelope } from './vault-send';
 import { createVaultQueueStorage } from './vault-queue.storage';
@@ -95,6 +96,8 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const socketRef = useRef<RealtimeSocket | null>(null);
   const queueRef = useRef<VaultQueue | null>(null);
+  /** Última mensagem vinda da API. Só as páginas da API avançam o cursor; o tempo real não. */
+  const cursorRef = useRef<string | undefined>(undefined);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
   const [covered, setCovered] = useState(false);
@@ -148,6 +151,19 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       };
     };
 
+    cursorRef.current = undefined;
+    const syncVault = () =>
+      fetchVaultPages(
+        { after: cursorRef.current },
+        (query) => listVaultMessages(apiOptions, query),
+        (page) => {
+          const opened = page.map(toItem).filter((item): item is VaultItem => item !== undefined);
+          setItems((current) => mergeItems(current, opened));
+        },
+      ).then((last) => {
+        cursorRef.current = last;
+      });
+
     const socket = openRealtime(baseUrl, token);
     socketRef.current = socket;
     socket.on(SOCKET_EVENTS.vaultNew, (raw?: unknown) => {
@@ -163,16 +179,15 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       send: (queued) => sendQueuedEnvelope(socketRef.current, queued),
     });
     queueRef.current = queue;
-    socket.on('connect', () => void flushQueue());
+    // Ao (re)conectar: primeiro busca o que chegou na queda, depois envia a fila.
+    socket.on('connect', () => {
+      void syncVault()
+        .catch(() => setNotice(strings.vault.loadFailed))
+        .then(() => flushQueue());
+    });
     void queue.load().then(() => flushQueue());
 
-    listVaultMessages(apiOptions).then(
-      (messages) => {
-        const opened = messages.map(toItem).filter((item): item is VaultItem => item !== undefined);
-        setItems((current) => mergeItems(current, opened));
-      },
-      () => setNotice(strings.vault.loadFailed),
-    );
+    void syncVault().catch(() => setNotice(strings.vault.loadFailed));
 
     return () => {
       socket.disconnect();

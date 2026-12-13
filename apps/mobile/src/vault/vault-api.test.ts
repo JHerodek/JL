@@ -62,4 +62,21 @@ describe('cliente HTTP da área +18', () => {
     expect(failure).toBeInstanceOf(VaultApiError);
     expect(failure).toMatchObject({ status: 500, code: 'UNKNOWN' });
   });
+
+  it('pede só as mensagens depois do cursor, com o limite de página', async () => {
+    let seenUrl = '';
+    const fetchImpl = (async (url: string) => {
+      seenUrl = url;
+      return new Response(JSON.stringify({ messages: [] }), { status: 200 });
+    }) as typeof fetch;
+
+    await listVaultMessages(
+      { ...base, fetchImpl },
+      { after: '2f1e0c4a-0000-4000-8000-000000000001', limit: 50 },
+    );
+
+    expect(seenUrl).toBe(
+      'https://servidor.exemplo/api/v1/vault/messages?after=2f1e0c4a-0000-4000-8000-000000000001&limit=50',
+    );
+  });
 });

@@ -81,10 +81,23 @@ export async function downloadVaultMedia(
   return new Uint8Array(await response.arrayBuffer());
 }
 
-/** Mensagens da área, recuperadas depois de uma queda de conexão. */
-export async function listVaultMessages(options: VaultApiOptions): Promise<VaultMessage[]> {
+/**
+ * Mensagens da área. Sem `after`, as últimas; com `after`, as que vieram depois dessa mensagem.
+ */
+export async function listVaultMessages(
+  options: VaultApiOptions,
+  query: { after?: string; limit?: number } = {},
+): Promise<VaultMessage[]> {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const response = await fetchImpl(`${options.baseUrl}/api/v1/vault/messages`, {
+  const params = new URLSearchParams();
+  if (query.after !== undefined) {
+    params.set('after', query.after);
+  }
+  if (query.limit !== undefined) {
+    params.set('limit', String(query.limit));
+  }
+  const suffix = params.size > 0 ? `?${params.toString()}` : '';
+  const response = await fetchImpl(`${options.baseUrl}/api/v1/vault/messages${suffix}`, {
     headers: { authorization: `Bearer ${options.token}` },
   });
   if (!response.ok) {
