@@ -1,6 +1,6 @@
 import { SOCKET_EVENTS, type ListMessagesResponse, type Message } from '@lj/shared';
 
-import type { Outbox, OutboxItem } from '../outbox/outbox';
+import type { LocalMedia, Outbox, OutboxItem } from '../outbox/outbox';
 import { readIncomingMessage, type RealtimeSocket } from './realtime';
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline';
@@ -86,6 +86,13 @@ export class ChatController {
       return;
     }
     await this.deps.outbox.enqueue(trimmed);
+    this.setState({ pending: this.deps.outbox.pending() });
+    await this.flush();
+  }
+
+  /** Envia uma foto, com legenda opcional. Vai para a fila como qualquer mensagem. */
+  async sendPhoto(media: LocalMedia, caption = ''): Promise<void> {
+    await this.deps.outbox.enqueue(caption.trim(), media);
     this.setState({ pending: this.deps.outbox.pending() });
     await this.flush();
   }

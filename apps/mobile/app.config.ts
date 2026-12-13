@@ -2,7 +2,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Configuração do app. O nome exibido é LJ; a identidade visual vem de assets/brand.
- * Permissões (localização, etc.) entram nas tarefas que as usam (F5).
+ * Permissões de localização entram na tarefa que as usa (F5).
  */
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -24,6 +24,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'O LJ usa suas fotos para enviar uma foto ao outro celular.',
+        cameraPermission: 'O LJ usa a câmera para tirar uma foto e enviar ao outro celular.',
+      },
+    ],
     [
       'expo-splash-screen',
       {

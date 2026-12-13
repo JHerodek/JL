@@ -35,6 +35,11 @@ export const strings = {
     connecting: 'Conectando…',
     loadError: 'Não foi possível carregar as mensagens.',
     signOut: 'Sair',
+    attachLibrary: 'Galeria',
+    attachCamera: 'Câmera',
+    photoLabel: 'Foto enviada no chat',
+    photoUnsupported: 'Esse formato de foto não é aceito. Escolha uma foto JPG, PNG ou WebP.',
+    cameraDenied: 'Permita o uso da câmera para tirar fotos.',
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',

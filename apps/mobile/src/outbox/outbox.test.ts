@@ -22,6 +22,7 @@ function fakeMessage(id: string, text: string): Message {
     text,
     createdAt: '2026-12-12T12:00:00.000Z',
     readAt: null,
+    mediaId: null,
   };
 }
 
@@ -152,5 +153,26 @@ describe('Outbox (fila offline)', () => {
 
     expect(calls).toBe(1);
     expect(outbox.pending()).toEqual([]);
+  });
+
+  it('guarda o patch do retry (ex.: id da foto já enviada) antes de tentar de novo', async () => {
+    const store = memoryStore();
+    const outbox = new Outbox({
+      store,
+      send: async () => ({ kind: 'retry', patch: { mediaId: 'media-1' } }),
+      newId: idSequence(),
+      now: () => '2026-12-12T12:00:00.000Z',
+    });
+    await outbox.enqueue('legenda', {
+      uri: 'file:///f.jpg',
+      mimeType: 'image/jpeg',
+      name: 'f.jpg',
+    });
+
+    await outbox.flush();
+
+    expect(outbox.pending()[0]?.mediaId).toBe('media-1');
+    expect(store.items[0]?.mediaId).toBe('media-1');
+    expect(outbox.pending()[0]?.media?.uri).toBe('file:///f.jpg');
   });
 });

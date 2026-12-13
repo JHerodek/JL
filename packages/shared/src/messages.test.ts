@@ -12,9 +12,23 @@ describe('esquemas de mensagem', () => {
     expect(parsed.success && parsed.data.text).toBe('Oi');
   });
 
-  it('recusa texto vazio ou acima do limite', () => {
+  it('aceita foto sem texto e foto com legenda', () => {
     const id = randomUUID();
-    expect(sendMessagePayloadSchema.safeParse({ id, text: '   ' }).success).toBe(false);
+    const mediaId = randomUUID();
+
+    expect(sendMessagePayloadSchema.safeParse({ id, text: '', mediaId }).success).toBe(true);
+    expect(sendMessagePayloadSchema.safeParse({ id, text: 'Olha', mediaId }).success).toBe(true);
+  });
+
+  it('recusa mensagem sem texto e sem mídia', () => {
+    expect(sendMessagePayloadSchema.safeParse({ id: randomUUID(), text: '   ' }).success).toBe(
+      false,
+    );
+    expect(sendMessagePayloadSchema.safeParse({ id: randomUUID() }).success).toBe(false);
+  });
+
+  it('recusa texto acima do limite', () => {
+    const id = randomUUID();
     expect(
       sendMessagePayloadSchema.safeParse({ id, text: 'a'.repeat(MESSAGE_TEXT_MAX_LENGTH + 1) })
         .success,

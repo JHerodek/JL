@@ -15,11 +15,12 @@ interface MessageRow {
   text: string;
   createdAt: string;
   readAt: string | null;
+  mediaId: string | null;
 }
 
 const SELECT_MESSAGE = `
   SELECT seq, id, couple_id AS coupleId, sender_id AS senderId, text,
-         created_at AS createdAt, read_at AS readAt
+         created_at AS createdAt, read_at AS readAt, media_id AS mediaId
   FROM messages`;
 
 function toMessage(row: MessageRow): Message {
@@ -29,6 +30,7 @@ function toMessage(row: MessageRow): Message {
     text: row.text,
     createdAt: row.createdAt,
     readAt: row.readAt,
+    mediaId: row.mediaId,
   };
 }
 
@@ -43,21 +45,44 @@ function findRow(db: Database, id: string): MessageRow | undefined {
  */
 export function sendMessage(
   db: Database,
-  input: { id: string; text: string; coupleId: string; senderId: string },
+  input: {
+    id: string;
+    text: string;
+    coupleId: string;
+    senderId: string;
+    mediaId?: string | undefined;
+  },
   { now }: MessageOptions,
 ): { message: Message; created: boolean } {
   return db.transaction(() => {
     const existing = findRow(db, input.id);
     if (existing) {
-      if (existing.coupleId !== input.coupleId || existing.senderId !== input.senderId) {
+      const sameMedia = existing.mediaId === (input.mediaId ?? null);
+      if (
+        existing.coupleId !== input.coupleId ||
+        existing.senderId !== input.senderId ||
+        !sameMedia
+      ) {
         throw new AppError(409, 'MESSAGE_ID_CONFLICT', 'Este id de mensagem já está em uso.');
       }
       return { message: toMessage(existing), created: false };
     }
 
+    if (input.mediaId !== undefined) {
+      checkMediaAvailable(db, input.mediaId, input.coupleId);
+    }
+
     db.prepare(
-      'INSERT INTO messages (id, couple_id, sender_id, text, created_at, read_at) VALUES (?, ?, ?, ?, ?, NULL)',
-    ).run(input.id, input.coupleId, input.senderId, input.text, now().toISOString());
+      `INSERT INTO messages (id, couple_id, sender_id, text, created_at, read_at, media_id)
+       VALUES (?, ?, ?, ?, ?, NULL, ?)`,
+    ).run(
+      input.id,
+      input.coupleId,
+      input.senderId,
+      input.text,
+      now().toISOString(),
+      input.mediaId ?? null,
+    );
 
     const inserted = findRow(db, input.id);
     if (!inserted) {
@@ -65,6 +90,22 @@ export function sendMessage(
     }
     return { message: toMessage(inserted), created: true };
   })();
+}
+
+/**
+ * A mídia tem de existir, ser do próprio casal e ainda não estar anexada a outra mensagem.
+ * Mídia de outro casal ou inexistente responde 404, sem revelar qual dos dois.
+ */
+function checkMediaAvailable(db: Database, mediaId: string, coupleId: string): void {
+  const media = db.prepare('SELECT couple_id AS coupleId FROM media WHERE id = ?').get(mediaId) as
+    { coupleId: string } | undefined;
+  if (!media || media.coupleId !== coupleId) {
+    throw new AppError(404, 'MEDIA_NOT_FOUND', 'Mídia não encontrada.');
+  }
+  const used = db.prepare('SELECT 1 FROM messages WHERE media_id = ?').get(mediaId);
+  if (used) {
+    throw new AppError(409, 'MEDIA_ALREADY_SENT', 'Esta mídia já foi enviada.');
+  }
 }
 
 /**

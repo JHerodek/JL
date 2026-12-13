@@ -131,7 +131,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: `POST /api/v1/media` (multipart, limite de tamanho por tipo, nome gerado pelo servidor), `GET /api/v1/media/:id` com auth e suporte a `Range` (vídeo).
   - Aceite: testes cobrem upload válido, tipo recusado, tamanho excedido, download sem token (401) e com `Range` (206).
 
-- [ ] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05)
+- [x] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05)
   - Arquivos: `apps/mobile/src/media/`, tela de chat.
   - Aceite: teste da fila de upload; checklist: enviar foto da câmera e da galeria.
 
@@ -249,6 +249,8 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 |---|---|---|---|
 | 2026-12-12 | F1-T01 | Em qual branch publicar cada tarefa? | `feat/<ID>-<slug>` empilhada, uma branch e um PR draft por tarefa |
 | 2026-12-12 | F1-T02 | Como gerenciar o SQLite e as migrações do servidor? | better-sqlite3 + migrações SQL próprias (arquivos `.sql` numerados, sem ORM) |
+| 2026-12-13 | F2-T02 | Como guardar a foto na mensagem? | Coluna `media_id` opcional na mensagem (migração 0005), reaproveitando ordem, cursor e reenvio do texto |
+| 2026-12-13 | F2-T02 | A foto pode ter legenda? | Sim, legenda opcional; mensagem sem texto e sem foto continua recusada |
 
 ## 7. Estratégia de testes
 

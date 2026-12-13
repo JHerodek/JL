@@ -19,7 +19,7 @@ function message(
   text: string,
   readAt: string | null = null,
 ): Message {
-  return { id, senderId, text, createdAt: T0, readAt };
+  return { id, senderId, text, createdAt: T0, readAt, mediaId: null };
 }
 
 /** Socket falso: guarda os listeners e permite disparar eventos como se viessem do servidor. */
