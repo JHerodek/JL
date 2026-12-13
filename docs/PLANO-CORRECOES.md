@@ -123,7 +123,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: `DELETE FROM push_tokens WHERE device_id = ? AND token = ?`, com o token que foi usado no envio (nos dois pontos do arquivo).
   - Teste: `notify.test.ts`: o token foi trocado durante o envio; depois de `UNREGISTERED`, o token novo continua gravado.
 
-- [ ] **C-T16** — SOS: recriar o socket quando o token muda (P2, confirmado, depende de: C-T01)
+- [x] **C-T16** — SOS: recriar o socket quando o token muda (P2, confirmado, depende de: C-T01)
   - Problema: em `apps/mobile/src/sos/sos-device.ts`, o socket é global e criado com o token da primeira sessão (`socket ??= ...`). Depois de Sair e parear de novo, o SOS usa o token antigo e a conexão é recusada.
   - Correção: guarde o token junto do socket; se o token da sessão for diferente, desconecte o socket antigo e crie outro. Ao sair da sessão, desconecte.
   - Teste: com `openRealtime` falso, trocar o token cria um socket novo e desconecta o antigo.
