@@ -194,7 +194,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F4 — Desenho ao vivo
 
-- [ ] **F4-T01** — Servidor: eventos de desenho e persistência do último desenho (P0, 1d, depende de: F1-T04)
+- [x] **F4-T01** — Servidor: eventos de desenho e persistência do último desenho (P0, 1d, depende de: F1-T04)
   - Arquivos: `apps/server/src/drawing/`, migração `drawings`, eventos `drawing:stroke` e `drawing:clear` em `packages/shared`.
   - Aceite: teste com dois clientes: lote de traços chega ao outro; quem conecta depois recebe o estado atual.
 

@@ -6,6 +6,9 @@ export const SOCKET_EVENTS = {
   messageNew: 'message:new',
   messageRead: 'message:read',
   vaultNew: 'vault:new',
+  drawingStroke: 'drawing:stroke',
+  drawingClear: 'drawing:clear',
+  drawingState: 'drawing:state',
 } as const;
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];
