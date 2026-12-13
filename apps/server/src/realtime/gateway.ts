@@ -5,6 +5,7 @@ import type { Database } from 'better-sqlite3';
 import {
   SOCKET_EVENTS,
   clearDrawingPayloadSchema,
+  locationUpdatePayloadSchema,
   markMessageReadPayloadSchema,
   sendDrawingStrokesPayloadSchema,
   sendMessagePayloadSchema,
@@ -17,6 +18,7 @@ import { markMessageRead, sendMessage, type MessageOptions } from '../messages/m
 import { notifyPartner, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
+import { listLocations, saveLocation } from '../location/location.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -69,6 +71,29 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
     // Quem conecta (ou reconecta) recebe o desenho atual do casal.
     socket.emit(SOCKET_EVENTS.drawingState, {
       strokes: listStrokes(db, { coupleId: socket.data.auth.coupleId }),
+    });
+    socket.emit(SOCKET_EVENTS.locationState, {
+      locations: listLocations(db, { coupleId: socket.data.auth.coupleId }),
+    });
+
+    socket.on(SOCKET_EVENTS.locationUpdate, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        locationUpdatePayloadSchema,
+        payload,
+        (data, auth) => {
+          const entry = saveLocation(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.locationUpdate, entry);
+          return entry;
+        },
+        logError,
+      );
     });
 
     socket.on(SOCKET_EVENTS.messageNew, (payload: unknown, ack?: unknown) => {

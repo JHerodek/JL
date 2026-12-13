@@ -218,7 +218,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/location/` (`expo-location` + `expo-task-manager`), permissões no `app.config.ts`.
   - Aceite: teste da lógica que só envia quando a posição muda além de um limiar ou passa um intervalo; checklist: permissão "sempre", ícone de pausa, consumo de bateria aceitável num dia.
 
-- [ ] **F5-T02** — Servidor: receber e repassar localização (P0, 0.5d, depende de: F1-T04)
+- [x] **F5-T02** — Servidor: receber e repassar localização (P0, 0.5d, depende de: F1-T04)
   - Arquivos: `apps/server/src/location/`, evento `location:update`.
   - Dúvida a perguntar: "F5-T02: o servidor guarda histórico de localização?" Opções: "Só a última posição de cada um (Recomendado): menos dado sensível guardado" / "Histórico das últimas 24 h" / "Histórico completo".
   - Aceite: testes do repasse e do armazenamento conforme a decisão; logs sem coordenadas.
@@ -308,6 +308,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F3-T07 | O que fazer com os achados de privacidade não bloqueantes? | Tarefa F3-T07 de hardening: overlay no segundo plano, URLs de mídia fora dos logs e log de erro 500 |
 | 2026-12-13 | F3-T05 | Como tocar áudio e vídeo da área (o player precisa de arquivo)? | Decifrado sob demanda num arquivo temporário privado do cache, apagado ao sair da área (privacy.md); limite de tamanho por tipo no servidor (`?kind=`), igual à mídia comum |
 | 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
+| 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
