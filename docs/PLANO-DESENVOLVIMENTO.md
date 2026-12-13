@@ -160,7 +160,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/server/src/vault/`, migração `vault_messages`.
   - Aceite: testes garantem que o servidor rejeita payload sem o formato de envelope e não expõe nada além de metadados mínimos; push dessa área é genérico.
 
-- [ ] **F3-T03** — Acesso escondido: gesto secreto na tela de mensagens + biometria (P0, 1d, depende de: F1-T05)
+- [x] **F3-T03** — Acesso escondido: gesto secreto na tela de mensagens + biometria (P0, 1d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/vault/unlock*`, tela de mensagens.
   - Dúvida a perguntar: "F3-T03: qual gesto abre a área escondida?" Opções: "Pressionar e segurar o título da conversa por 2 s (Recomendado): invisível e difícil de acionar sem querer" / "Toque triplo no avatar" / "Desenhar um padrão no fundo do chat".
   - Aceite: teste da máquina de estados (fechada → biometria → aberta → fecha ao ir para segundo plano); checklist no aparelho.
