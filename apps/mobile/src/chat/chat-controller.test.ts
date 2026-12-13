@@ -209,6 +209,26 @@ describe('ChatController', () => {
     expect(controller.getState().messages.map((m) => m.text)).toEqual(['antiga', 'nova']);
   });
 
+  it('ao reconectar, atualiza "lido" das mensagens já na tela (message:read perdido na queda)', async () => {
+    const history = [at(message(M1, ME, 'oi'), '2026-12-12T11:00:00.000Z')];
+    const { controller, socket } = setup({ history, connected: true });
+    await controller.start();
+    await flush();
+    expect(controller.getState().messages[0]?.readAt).toBeNull();
+
+    // Enquanto estávamos fora, o parceiro leu; o aviso message:read se perdeu.
+    const [first] = history;
+    if (!first) {
+      throw new Error('histórico vazio no teste');
+    }
+    history[0] = { ...first, readAt: '2026-12-12T11:05:00.000Z' };
+    socket.emit('connect');
+    await flush();
+    await flush();
+
+    expect(controller.getState().messages[0]?.readAt).toBe('2026-12-12T11:05:00.000Z');
+  });
+
   it('envia a mensagem pelo socket e a mostra como confirmada', async () => {
     const { controller, socket } = setup({ connected: true });
     await controller.start();
@@ -242,7 +262,8 @@ describe('ChatController', () => {
 
     expect(controller.getState().status).toBe('online');
     expect(controller.getState().pending).toEqual([]);
-    expect(listMessages).toHaveBeenLastCalledWith({ after: M1, limit: 50 });
+    // O sincronismo busca o que chegou depois de M1; depois, a última página atualiza o "lido".
+    expect(listMessages).toHaveBeenCalledWith({ after: M1, limit: 50 });
     expect(controller.getState().messages.map((m) => m.text)).toEqual([
       'oi',
       'voltei',
