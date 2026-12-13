@@ -32,7 +32,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Teste: na nuvem não há Docker. Reproduza o estágio `build` numa pasta temporária no scratchpad: copie só os arquivos que o Dockerfile copia, rode os mesmos comandos e mostre a falha antes e o build passando depois. Cole os dois resultados no PR.
   - Checklist (usuário, na máquina dele): `docker compose -f deploy/docker-compose.yml build server` termina sem erro.
 
-- [ ] **R-T02** — Deploy: o push nunca liga em produção (P0, confirmado, depende de: nenhuma)
+- [x] **R-T02** — Deploy: o push nunca liga em produção (P0, confirmado, depende de: nenhuma)
   - Problema: o serviço `server` de `deploy/docker-compose.yml` não recebe `FCM_SERVICE_ACCOUNT_PATH` e não monta o JSON da conta de serviço. O servidor (`apps/server/src/server.ts`) então desliga o push. O `deploy/README.md` não fala do FCM.
   - Cenário: com o app fechado, o parceiro não recebe mensagens, o alarme de SOS nem a atualização do widget.
   - Correção: no serviço `server`, `environment: FCM_SERVICE_ACCOUNT_PATH: /run/secrets/fcm.json` e o volume `./fcm-service-account.json:/run/secrets/fcm.json:ro`. No `deploy/README.md`, explique como baixar o JSON da conta de serviço no Firebase, onde colocá-lo (`deploy/fcm-service-account.json`) e que ele precisa ser legível pelo usuário `node` do container. Garanta que `deploy/fcm-service-account.json` está no `.gitignore`. Nenhum segredo em arquivo versionado.
