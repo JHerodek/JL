@@ -198,7 +198,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/server/src/drawing/`, migração `drawings`, eventos `drawing:stroke` e `drawing:clear` em `packages/shared`.
   - Aceite: teste com dois clientes: lote de traços chega ao outro; quem conecta depois recebe o estado atual.
 
-- [ ] **F4-T02** — Tela de desenho com Skia, envio em lotes e recepção ao vivo (P0, 1.5d, depende de: F4-T01, F1-T05, F1-T07)
+- [x] **F4-T02** — Tela de desenho com Skia, envio em lotes e recepção ao vivo (P0, 1.5d, depende de: F4-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/app/(tabs)/drawing.tsx`, `apps/mobile/src/drawing/`.
   - Aceite: teste do agrupamento de pontos em lotes (throttle); checklist: desenhar num celular e ver no outro.
 
