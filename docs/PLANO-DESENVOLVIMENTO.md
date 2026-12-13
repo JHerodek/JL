@@ -129,7 +129,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Restrição: o Claude não executa nada no servidor. Volume persistente para `data/` (SQLite e mídia); porta do Node não exposta.
   - Aceite: `docker compose -f deploy/docker-compose.yml config` valida (se o Docker existir no ambiente; senão, revisão no PR). `[PREENCHER]` domínio no `.env.example`.
 
-- [ ] **F1-T07** — Tema visual: tokens de cor (claro e invertido), fontes e componentes base (P0, 1d, depende de: F1-T05)
+- [x] **F1-T07** — Tema visual: tokens de cor (claro e invertido), fontes e componentes base (P0, 1d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/theme/` (tokens, `ThemeProvider` com tema `light` e `inverted`), `apps/mobile/src/components/` (`Header`, `Card`, `Chip`, `PrimaryButton`, `Fab`, `MessageBubble`, `TabBar`), fontes Lora e Inter, telas da F1-T05 adaptadas.
   - Especificação: `docs/DESIGN.md` seções 1 a 3. O cabeçalho já reserva o lugar do botão SOS (o botão em si é F5-T05).
   - Aceite: teste que nenhum token do tema é `#FFFFFF`; teste de contraste mínimo 4.5:1 de `text`/`background` e `onPrimary`/`primary` nos dois temas; teste do `ThemeProvider` trocando para `inverted`; `npm run typecheck` passa. Checklist: telas de pareamento e chat com o tema no aparelho.

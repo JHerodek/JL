@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -27,6 +27,8 @@ import { useVaultUnlock } from '../../src/vault/use-vault-unlock';
 import { VaultScreen } from '../../src/vault/VaultScreen';
 import { VAULT_GESTURE_HOLD_MS } from '../../src/vault/unlock-state';
 import { VideoMessage } from '../../src/media/VideoMessage';
+import { useTheme } from '../../src/theme/ThemeProvider';
+import type { Palette } from '../../src/theme/tokens';
 import { strings } from '../../src/strings';
 import type { ConnectionStatus } from '../../src/chat/chat-controller';
 
@@ -46,6 +48,8 @@ interface Row {
 
 /** Tela de mensagens: texto, fotos e áudios, histórico, fila offline e estado da conexão. */
 export default function ChatScreen() {
+  const { tokens } = useTheme();
+  const styles = useMemo(() => makeStyles(tokens), [tokens]);
   const { session, signOut } = useSession();
   const { state, send, sendMedia } = useChat();
   const recorder = useVoiceRecorder();
@@ -189,7 +193,11 @@ export default function ChatScreen() {
             ) : null}
             {item.media?.kind === 'audio' ? <AudioMessage source={item.media.source} /> : null}
             {item.media?.kind === 'video' ? <VideoMessage source={item.media.source} /> : null}
-            {item.text !== '' ? <Text style={styles.bubbleText}>{item.text}</Text> : null}
+            {item.text !== '' ? (
+              <Text style={[styles.bubbleText, item.mine && styles.bubbleTextMine]}>
+                {item.text}
+              </Text>
+            ) : null}
             {item.pending ? <Text style={styles.meta}>{strings.chat.sending}</Text> : null}
             {item.mine && !item.pending && item.readAt ? (
               <Text style={styles.meta}>{strings.chat.read}</Text>
@@ -277,48 +285,56 @@ function statusText(status: ConnectionStatus): string {
   }
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 12,
-  },
-  status: { color: '#4A4A4F', flexShrink: 1 },
-  signOut: { color: '#1F1F1F', fontWeight: '600' },
-  notice: { color: '#B3261E', paddingHorizontal: 12 },
-  list: { padding: 12, gap: 8, flexGrow: 1, justifyContent: 'flex-end' },
-  empty: { textAlign: 'center', color: '#4A4A4F', marginTop: 40 },
-  bubble: { maxWidth: '80%', padding: 10, borderRadius: 12, gap: 6 },
-  mine: { alignSelf: 'flex-end', backgroundColor: '#E3EEFF' },
-  theirs: { alignSelf: 'flex-start', backgroundColor: '#F1F1F3' },
-  photo: { width: 220, height: 220, borderRadius: 8, backgroundColor: '#E0E0E4' },
-  bubbleText: { fontSize: 16, color: '#1F1F1F' },
-  meta: { fontSize: 12, color: '#4A4A4F' },
-  attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, flexWrap: 'wrap' },
-  attach: {
-    borderWidth: 1,
-    borderColor: '#D0D0D4',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  attachActive: { borderColor: '#B3261E' },
-  attachText: { color: '#1F1F1F' },
-  composer: { flexDirection: 'row', gap: 8, padding: 12, alignItems: 'flex-end' },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#D0D0D4',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    maxHeight: 120,
-    color: '#1F1F1F',
-  },
-  send: { backgroundColor: '#1F1F1F', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  sendDisabled: { opacity: 0.4 },
-  sendText: { color: '#FFFFFF', fontWeight: '600' },
-});
+function makeStyles(t: Palette) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.background },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      padding: 12,
+    },
+    status: { color: t.textMuted, flexShrink: 1 },
+    signOut: { color: t.primary, fontWeight: '600' },
+    notice: { color: t.error, paddingHorizontal: 12 },
+    list: { padding: 12, gap: 8, flexGrow: 1, justifyContent: 'flex-end' },
+    empty: { textAlign: 'center', color: t.textMuted, marginTop: 40 },
+    bubble: { maxWidth: '80%', padding: 10, borderRadius: 12, gap: 6 },
+    mine: { alignSelf: 'flex-end', backgroundColor: t.primary },
+    theirs: { alignSelf: 'flex-start', backgroundColor: t.surfaceAlt },
+    photo: { width: 220, height: 220, borderRadius: 8, backgroundColor: t.surfaceAlt },
+    bubbleText: { fontSize: 16, color: t.text },
+    bubbleTextMine: { color: t.onPrimary },
+    meta: { fontSize: 12, color: t.textMuted },
+    attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, flexWrap: 'wrap' },
+    attach: {
+      borderWidth: 1,
+      borderColor: t.border,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    attachActive: { borderColor: t.error },
+    attachText: { color: t.text },
+    composer: { flexDirection: 'row', gap: 8, padding: 12, alignItems: 'flex-end' },
+    input: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: t.border,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 16,
+      maxHeight: 120,
+      color: t.text,
+    },
+    send: {
+      backgroundColor: t.primary,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    sendDisabled: { opacity: 0.4 },
+    sendText: { color: t.onPrimary, fontWeight: '600' },
+  });
+}
