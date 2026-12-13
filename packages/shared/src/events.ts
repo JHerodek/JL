@@ -10,6 +10,7 @@ export const SOCKET_EVENTS = {
   drawingClear: 'drawing:clear',
   drawingState: 'drawing:state',
   locationUpdate: 'location:update',
+  locationState: 'location:state',
 } as const;
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];
