@@ -13,6 +13,8 @@ Gere o APK release do app (`apps/mobile`) e oriente a instalação. Sem EAS pago
 
 ## Build (no computador do usuário)
 
+Antes do build, defina `GOOGLE_MAPS_ANDROID_API_KEY` (chave do Maps SDK for Android, restrita ao pacote `dev.lj.app`; nome no `.env.example`). Sem ela, o `app.config.ts` avisa e o mapa pode fechar o app.
+
 ```bash
 cd apps/mobile
 npx expo prebuild --platform android --clean
