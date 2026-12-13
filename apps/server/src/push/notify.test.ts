@@ -10,11 +10,8 @@ import type { PushMessage, PushOutcome, PushSender } from './fcm.js';
 import { notifyPartner, pushBodyFor } from './notify.js';
 
 describe('pushBodyFor', () => {
-  it('mostra quem enviou e o tipo, nunca o conteúdo', () => {
-    expect(pushBodyFor('text', 'João')).toBe('João enviou uma mensagem');
-    expect(pushBodyFor('image', 'João')).toBe('João enviou uma foto');
-    expect(pushBodyFor('audio', 'João')).toBe('João enviou um áudio');
-    expect(pushBodyFor('video', 'João')).toBe('João enviou um vídeo');
+  it('usa sempre o texto genérico, sem quem enviou, tipo ou conteúdo', () => {
+    expect(pushBodyFor()).toBe('Nova mensagem');
   });
 });
 
@@ -104,9 +101,7 @@ describe('notifyPartner', () => {
       kind: 'text',
     });
 
-    expect(sent).toEqual([
-      { token: 'token-joao-ficticio', title: 'LJ', body: 'Ana enviou uma mensagem' },
-    ]);
+    expect(sent).toEqual([{ token: 'token-joao-ficticio', title: 'LJ', body: 'Nova mensagem' }]);
   });
 
   it('apaga o token que o FCM recusou, para não tentar de novo', async () => {

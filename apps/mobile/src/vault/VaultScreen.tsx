@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { SOCKET_EVENTS, socketAckSchema, vaultMessageSchema, type VaultMessage } from '@lj/shared';
 
 import { API_URL } from '../config';
+import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
+import type { Palette } from '../theme/tokens';
 import { useSession } from '../auth/session';
 import { createVaultCipher, type SodiumCore } from '../crypto/cipher';
 import { expoSecretStore } from '../crypto/expo-secret-store';
@@ -23,6 +25,7 @@ import {
   sealVaultText,
 } from './vault-flow';
 import type { VaultPayload, VaultPhotoMimeType } from './vault-payload';
+import { holdAutoLock } from './auto-lock-guard';
 import { withPhotoBytes } from './photo-source';
 import { devicePhotoSource } from './photo-source.device';
 
@@ -35,10 +38,21 @@ interface VaultItem {
 
 /**
  * Tela da área +18 (F3-T04). Mensagens e fotos ficam cifradas no servidor; aqui são abertas
- * só em memória. Tela com FLAG_SECURE: sem print e sem preview nos recentes.
+ * só em memória. Tela com FLAG_SECURE: sem print e sem preview nos recentes. Usa o tema
+ * invertido (DESIGN.md seção 4) só dentro da área.
  */
 export function VaultScreen({ onLock }: { onLock: () => void }) {
+  return (
+    <ThemeProvider theme="inverted">
+      <VaultContent onLock={onLock} />
+    </ThemeProvider>
+  );
+}
+
+function VaultContent({ onLock }: { onLock: () => void }) {
   usePreventScreenCapture();
+  const { tokens } = useTheme();
+  const styles = useMemo(() => makeStyles(tokens), [tokens]);
   const { session } = useSession();
   const token = session?.token ?? null;
   const userId = session?.userId ?? null;
@@ -145,7 +159,7 @@ export function VaultScreen({ onLock }: { onLock: () => void }) {
     if (!sodium || !key || !token) {
       return;
     }
-    const picked = await pickPhotoFromLibrary();
+    const picked = await holdAutoLock(() => pickPhotoFromLibrary());
     if (picked.kind !== 'picked') {
       if (picked.kind !== 'cancelled') {
         setNotice(strings.vault.sendFailed);
@@ -270,26 +284,28 @@ function mergeItems(current: VaultItem[], incoming: VaultItem[]): VaultItem[] {
   return fresh.length === 0 ? current : [...current, ...fresh];
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 12, gap: 8, backgroundColor: '#FFFFFF' },
-  header: { flexDirection: 'row', justifyContent: 'flex-end' },
-  button: { color: '#1F1F1F', fontSize: 16 },
-  notice: { color: '#B3261E' },
-  empty: { color: '#4A4A4F', textAlign: 'center', marginTop: 24 },
-  bubble: { padding: 10, borderRadius: 12, marginVertical: 4, maxWidth: '80%' },
-  mine: { alignSelf: 'flex-end', backgroundColor: '#E8E8EC' },
-  theirs: { alignSelf: 'flex-start', backgroundColor: '#F4F4F6' },
-  text: { color: '#1F1F1F' },
-  photo: { width: 220, height: 220, borderRadius: 8 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  attach: { padding: 8 },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#D0D0D4',
-    borderRadius: 8,
-    padding: 10,
-    fontSize: 16,
-    color: '#1F1F1F',
-  },
-});
+function makeStyles(t: Palette) {
+  return StyleSheet.create({
+    container: { flex: 1, padding: 12, gap: 8, backgroundColor: t.background },
+    header: { flexDirection: 'row', justifyContent: 'flex-end' },
+    button: { color: t.text, fontSize: 16 },
+    notice: { color: t.error },
+    empty: { color: t.textMuted, textAlign: 'center', marginTop: 24 },
+    bubble: { padding: 10, borderRadius: 12, marginVertical: 4, maxWidth: '80%' },
+    mine: { alignSelf: 'flex-end', backgroundColor: t.surfaceAlt },
+    theirs: { alignSelf: 'flex-start', backgroundColor: t.surface },
+    text: { color: t.text },
+    photo: { width: 220, height: 220, borderRadius: 8 },
+    composer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    attach: { padding: 8 },
+    input: {
+      flex: 1,
+      borderWidth: 1,
+      borderColor: t.border,
+      borderRadius: 8,
+      padding: 10,
+      fontSize: 16,
+      color: t.text,
+    },
+  });
+}

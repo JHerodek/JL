@@ -129,7 +129,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Restrição: o Claude não executa nada no servidor. Volume persistente para `data/` (SQLite e mídia); porta do Node não exposta.
   - Aceite: `docker compose -f deploy/docker-compose.yml config` valida (se o Docker existir no ambiente; senão, revisão no PR). `[PREENCHER]` domínio no `.env.example`.
 
-- [ ] **F1-T07** — Tema visual: tokens de cor (claro e invertido), fontes e componentes base (P0, 1d, depende de: F1-T05)
+- [x] **F1-T07** — Tema visual: tokens de cor (claro e invertido), fontes e componentes base (P0, 1d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/theme/` (tokens, `ThemeProvider` com tema `light` e `inverted`), `apps/mobile/src/components/` (`Header`, `Card`, `Chip`, `PrimaryButton`, `Fab`, `MessageBubble`, `TabBar`), fontes Lora e Inter, telas da F1-T05 adaptadas.
   - Especificação: `docs/DESIGN.md` seções 1 a 3. O cabeçalho já reserva o lugar do botão SOS (o botão em si é F5-T05).
   - Aceite: teste que nenhum token do tema é `#FFFFFF`; teste de contraste mínimo 4.5:1 de `text`/`background` e `onPrimary`/`primary` nos dois temas; teste do `ThemeProvider` trocando para `inverted`; `npm run typecheck` passa. Checklist: telas de pareamento e chat com o tema no aparelho.
@@ -175,10 +175,22 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F3-T03: qual gesto abre a área escondida?" Opções: "Pressionar e segurar o título da conversa por 2 s (Recomendado): invisível e difícil de acionar sem querer" / "Toque triplo no avatar" / "Desenhar um padrão no fundo do chat".
   - Aceite: teste da máquina de estados (fechada → biometria → aberta → fecha ao ir para segundo plano); checklist no aparelho.
 
-- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07) Parcial: texto e foto cifrados; áudio e vídeo da área ficam para uma tarefa seguinte.
+- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07) Parcial: texto e foto cifrados; áudio e vídeo da área ficam em F3-T05 e a fila offline em F3-T06.
   - Arquivos: `apps/mobile/app/(vault)/`, `apps/mobile/src/vault/`.
   - Visual: tema invertido (`docs/DESIGN.md` seção 4) aplicado só nas telas da área.
   - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; teste que as telas da área usam o tema `inverted` e voltam ao `light` ao sair; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
+
+- [ ] **F3-T05** — Áudio e vídeo da área +18 cifrados, com a mesma regra de mídia da F3-T04 (P0, 1.5d, depende de: F3-T04, F2-T03, F2-T04)
+  - Arquivos: `apps/mobile/src/vault/`, `apps/server/src/vault/`, `packages/shared/src/vault.ts`.
+  - Aceite: teste de ida e volta da mídia cifrada; teste de que o servidor só guarda bytes opacos; limite de tamanho igual ao da mídia comum; nada vai para a galeria; checklist no aparelho com gravação e reprodução dentro da área.
+
+- [ ] **F3-T06** — Fila offline cifrada da área: mensagens sem conexão guardadas cifradas no aparelho e reenviadas ao reconectar (P1, 1d, depende de: F3-T04)
+  - Arquivos: `apps/mobile/src/vault/`, `apps/mobile/src/crypto/`.
+  - Aceite: teste de que a fila no aparelho guarda só envelopes cifrados; teste de reenvio sem duplicar (usa o id da mensagem, já idempotente no servidor); nada em texto claro no armazenamento; checklist no aparelho com modo avião.
+
+- [ ] **F3-T07** — Hardening de privacidade: overlay ao ir para o segundo plano, URLs de mídia fora dos logs de acesso e formato seguro do log de erro 500 (P1, 1d, depende de: F3-T04)
+  - Arquivos: `apps/mobile/src/vault/`, `apps/server/src/app.ts`, `apps/server/src/`.
+  - Aceite: `privacy-auditor` revisa o PR; teste de que o log de acesso não contém caminho de mídia nem cursor; teste de que o erro 500 não grava o objeto de erro inteiro; checklist no aparelho com os recentes.
 
 ### F4 — Desenho ao vivo
 
@@ -287,6 +299,14 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F3-T01 | Onde o QR da chave é mostrado e lido? | No pareamento: o celular que cria mostra o QR; o que entra lê o QR antes de sair da tela |
 | 2026-12-13 | F3-T04 | Como a mídia da área +18 é enviada cifrada? | Endpoint próprio da área (`/api/v1/vault/media`), com bytes opacos cifrados e armazenamento separado da mídia comum |
 | 2026-12-13 | F3-T03 | Qual gesto abre a área escondida? | Pressionar e segurar o título da conversa por 2 s |
+| 2026-12-13 | F1-T07 | Para onde aponta o PR #22 (tema)? | Base trocada para `main`, pois a pilha F1 a F3 já foi mergeada (#21) |
+| 2026-12-13 | F3-T04 | O seletor de foto fecha a área no meio do envio? | Não: o bloqueio automático fica suspenso só enquanto o seletor está aberto; ao sair do app de vez, a área fecha |
+| 2026-12-13 | F3-T05 | Áudio e vídeo da área entram como? | Tarefa nova (F3-T05), depois da F3-T04 e sem mexer nela |
+| 2026-12-13 | F3-T06 | A fila offline da área entra como? | Tarefa F3-T06: fila local cifrada e reenvio ao reconectar |
+| 2026-12-13 | F1-T07 | A tela da área usa o tema invertido agora? | Sim, neste PR; `#FFFFFF` e demais cores fixas saíram de `VaultScreen.tsx` |
+| 2026-12-13 | F1-T07 | Qual texto a notificação comum mostra? | "Nova mensagem" para todos os tipos, sem nome, tipo nem conteúdo (privacy.md) |
+| 2026-12-13 | F3-T07 | O que fazer com os achados de privacidade não bloqueantes? | Tarefa F3-T07 de hardening: overlay no segundo plano, URLs de mídia fora dos logs e log de erro 500 |
+| 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
 

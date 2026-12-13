@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
@@ -8,6 +8,8 @@ import { createEndpoints } from '../src/api/endpoints';
 import { userMessage } from '../src/api/errors';
 import { API_URL } from '../src/config';
 import { useSession } from '../src/auth/session';
+import { useTheme } from '../src/theme/ThemeProvider';
+import type { Palette } from '../src/theme/tokens';
 import { strings } from '../src/strings';
 import { KeyQrCode } from '../src/crypto/KeyQrCode';
 import { KeyScanner } from '../src/crypto/KeyScanner';
@@ -22,6 +24,8 @@ type Mode = 'create' | 'join';
  * Pareamento: o primeiro aparelho cria o casal e mostra o código; o segundo digita o código.
  */
 export default function PairScreen() {
+  const { tokens } = useTheme();
+  const styles = useMemo(() => makeStyles(tokens), [tokens]);
   const router = useRouter();
   // O QR de configuração carrega a chave da área: sem print nem preview nos recentes.
   usePreventScreenCapture();
@@ -176,52 +180,54 @@ export default function PairScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexGrow: 1,
-    padding: 24,
-    gap: 12,
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  title: { fontSize: 22, fontWeight: '600', color: '#1F1F1F', textAlign: 'center' },
-  tabs: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#D0D0D4',
-    alignItems: 'center',
-  },
-  tabActive: { borderColor: '#1F1F1F', backgroundColor: '#1F1F1F' },
-  tabText: { color: '#1F1F1F' },
-  tabTextActive: { color: '#FFFFFF' },
-  label: { color: '#4A4A4F', marginTop: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D0D0D4',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    color: '#1F1F1F',
-  },
-  error: { color: '#B3261E' },
-  button: {
-    backgroundColor: '#1F1F1F',
-    borderRadius: 8,
-    padding: 14,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: { opacity: 0.4 },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  code: {
-    fontSize: 40,
-    fontWeight: '700',
-    letterSpacing: 6,
-    textAlign: 'center',
-    color: '#1F1F1F',
-  },
-  hint: { color: '#4A4A4F', textAlign: 'center' },
-});
+function makeStyles(t: Palette) {
+  return StyleSheet.create({
+    container: {
+      flexGrow: 1,
+      padding: 24,
+      gap: 12,
+      justifyContent: 'center',
+      backgroundColor: t.background,
+    },
+    title: { fontSize: 22, fontWeight: '600', color: t.text, textAlign: 'center' },
+    tabs: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+    tab: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: t.border,
+      alignItems: 'center',
+    },
+    tabActive: { borderColor: t.primary, backgroundColor: t.primary },
+    tabText: { color: t.text },
+    tabTextActive: { color: t.onPrimary },
+    label: { color: t.textMuted, marginTop: 4 },
+    input: {
+      borderWidth: 1,
+      borderColor: t.border,
+      borderRadius: 8,
+      padding: 12,
+      fontSize: 16,
+      color: t.text,
+    },
+    error: { color: t.error },
+    button: {
+      backgroundColor: t.primary,
+      borderRadius: 8,
+      padding: 14,
+      alignItems: 'center',
+      marginTop: 8,
+    },
+    buttonDisabled: { opacity: 0.4 },
+    buttonText: { color: t.onPrimary, fontSize: 16, fontWeight: '600' },
+    code: {
+      fontSize: 40,
+      fontWeight: '700',
+      letterSpacing: 6,
+      textAlign: 'center',
+      color: t.text,
+    },
+    hint: { color: t.textMuted, textAlign: 'center' },
+  });
+}

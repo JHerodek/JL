@@ -1,12 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus, type AudioSource } from 'expo-audio';
-import { useEffect, useReducer } from 'react';
+import { useEffect, useMemo, useReducer } from 'react';
 
 import { strings } from '../strings';
+import { useTheme } from '../theme/ThemeProvider';
+import type { Palette } from '../theme/tokens';
 import { reducePlayback, type PlaybackPhase } from './audio-state';
 
 /** Mensagem de áudio: toca e pausa. Não baixa nada até o toque, e ao terminar volta ao início. */
 export function AudioMessage({ source }: { source: AudioSource }) {
+  const { tokens } = useTheme();
+  const styles = useMemo(() => makeStyles(tokens), [tokens]);
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
   const [phase, dispatch] = useReducer(reducePlayback, 'idle' as PlaybackPhase);
@@ -47,14 +51,16 @@ export function AudioMessage({ source }: { source: AudioSource }) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  button: {
-    backgroundColor: '#1F1F1F',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  buttonText: { color: '#FFFFFF', fontWeight: '600' },
-  label: { color: '#4A4A4F' },
-});
+function makeStyles(t: Palette) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    button: {
+      backgroundColor: t.primary,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    buttonText: { color: t.onPrimary, fontWeight: '600' },
+    label: { color: t.textMuted },
+  });
+}
