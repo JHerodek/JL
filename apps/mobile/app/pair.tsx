@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 
 import { createApiClient } from '../src/api/client';
 import { createEndpoints } from '../src/api/endpoints';
@@ -22,6 +23,8 @@ type Mode = 'create' | 'join';
  */
 export default function PairScreen() {
   const router = useRouter();
+  // O QR de configuração carrega a chave da área: sem print nem preview nos recentes.
+  usePreventScreenCapture();
   const { signInWithToken } = useSession();
   const [mode, setMode] = useState<Mode>('create');
   const [name, setName] = useState('');

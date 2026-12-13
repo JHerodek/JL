@@ -23,6 +23,8 @@ import {
   sealVaultText,
 } from './vault-flow';
 import type { VaultPayload, VaultPhotoMimeType } from './vault-payload';
+import { withPhotoBytes } from './photo-source';
+import { devicePhotoSource } from './photo-source.device';
 
 interface VaultItem {
   id: string;
@@ -152,14 +154,14 @@ export function VaultScreen({ onLock }: { onLock: () => void }) {
     }
     try {
       const cipher = createVaultCipher(sodium);
-      const bytes = new Uint8Array(await (await fetch(picked.media.uri)).arrayBuffer());
-      const sealed = sealVaultPhoto(cipher, sodium, key, bytes);
-      const { id: mediaId } = await uploadVaultMedia({ baseUrl, token }, sealed.ciphertext);
       const mimeType = picked.media.mimeType as VaultPhotoMimeType;
-      await emit(
-        sealVaultPhotoMessage(cipher, key, { mediaId, nonce: sealed.nonce, mimeType }),
-        true,
-      );
+      // A cópia do seletor é apagada do cache logo depois de cifrada, mesmo se algo falhar.
+      const message = await withPhotoBytes(picked.media.uri, devicePhotoSource, async (bytes) => {
+        const sealed = sealVaultPhoto(cipher, sodium, key, bytes);
+        const { id: mediaId } = await uploadVaultMedia({ baseUrl, token }, sealed.ciphertext);
+        return sealVaultPhotoMessage(cipher, key, { mediaId, nonce: sealed.nonce, mimeType });
+      });
+      await emit(message, true);
     } catch {
       setNotice(strings.vault.sendFailed);
     }

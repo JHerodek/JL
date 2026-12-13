@@ -23,7 +23,7 @@ export const strings = {
     photoFailed: 'Não foi possível abrir esta foto.',
   },
   vaultKey: {
-    qrTitle: 'Chave da área escondida',
+    qrTitle: 'Código de configuração',
     qrHint:
       'Mostre este código ao outro celular, presencialmente. A chave não passa pelo servidor.',
     scanTitle: 'Leia o código do outro celular',
