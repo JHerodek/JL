@@ -35,6 +35,26 @@ function fakeTimers() {
 }
 
 describe('atualização da imagem do widget', () => {
+  it('publicação que falha é registrada sem conteúdo do desenho e não vira erro solto', async () => {
+    const timers = fakeTimers();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const updater = createWidgetUpdater({
+      render: () => new Uint8Array([1, 2, 3]),
+      publish: () => Promise.reject(new Error('disco cheio')),
+      debounceMs: 1000,
+      setTimer: timers.setTimer,
+      clearTimer: timers.clearTimer,
+    });
+
+    updater.schedule([stroke()], 1);
+    timers.fire();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(warn).toHaveBeenCalledWith('widget publish failed');
+    expect(warn.mock.calls.flat().join(' ')).not.toMatch(/1,2,3|disco cheio/);
+    warn.mockRestore();
+  });
+
   it('junta mudanças seguidas numa renderização só, com o último desenho', () => {
     const timers = fakeTimers();
     const rendered: number[] = [];

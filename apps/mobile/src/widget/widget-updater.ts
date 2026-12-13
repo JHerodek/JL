@@ -48,7 +48,10 @@ export function createWidgetUpdater(deps: WidgetUpdaterDeps): WidgetUpdater {
           return;
         }
         lastKey = key;
-        void deps.publish(png);
+        deps.publish(png).catch(() => {
+          // Log técnico, sem conteúdo do desenho: só que a publicação falhou.
+          console.warn('widget publish failed');
+        });
       }, deps.debounceMs);
     },
     cancel() {

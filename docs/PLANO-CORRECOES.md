@@ -133,7 +133,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: só limpe o rascunho depois que a mensagem entrar na fila; com `controller` nulo, não limpe. No `TextInput`, `maxLength` com o limite do esquema de `packages/shared` (não repita o número 2000 no app).
   - Teste: enviar com `controller` nulo mantém o texto; o `TextInput` tem `maxLength` igual ao limite do esquema.
 
-- [ ] **C-T18** — App: tratar promises rejeitadas (P2, depende de: nenhuma)
+- [x] **C-T18** — App: tratar promises rejeitadas (P2, depende de: nenhuma)
   - Problema: promises sem `catch`: `saveStart`, `addSpecial` e `remove` em `apps/mobile/app/(tabs)/daily.tsx`; `add` e `remove` em `apps/mobile/src/agenda/AgendaSection.tsx`; `void deps.publish(png)` em `apps/mobile/src/widget/widget-updater.ts`.
   - Correção: nas telas, capture o erro e mostre a mensagem de erro já usada no projeto (`strings.ts`); no widget, log técnico sem conteúdo.
   - Teste: com API falsa que falha, a tela mostra o erro e não lança.
