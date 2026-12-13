@@ -144,12 +144,27 @@ export function markMessageRead(
 
 /**
  * Lista mensagens do casal em ordem de chegada. Com `after`, devolve as mensagens
- * depois dele (cursor = id já recebido). Sem `after`, devolve as últimas `limit`.
+ * depois dele (cursor = id já recebido). Com `before`, as `limit` anteriores a ele, em
+ * ordem crescente. Sem cursor, devolve as últimas `limit`.
  */
 export function listMessages(
   db: Database,
-  input: { coupleId: string; after?: string; limit: number },
+  input: { coupleId: string; after?: string; before?: string; limit: number },
 ): Message[] {
+  if (input.before !== undefined) {
+    const cursor = findRow(db, input.before);
+    if (!cursor || cursor.coupleId !== input.coupleId) {
+      throw new AppError(400, 'INVALID_CURSOR', 'Cursor de mensagens inválido.');
+    }
+    const rows = db
+      .prepare(
+        `SELECT * FROM (${SELECT_MESSAGE} WHERE couple_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?)
+         ORDER BY seq ASC`,
+      )
+      .all(input.coupleId, cursor.seq, input.limit) as MessageRow[];
+    return rows.map(toMessage);
+  }
+
   if (input.after === undefined) {
     const rows = db
       .prepare(

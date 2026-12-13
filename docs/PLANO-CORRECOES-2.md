@@ -95,7 +95,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Teste: com o sink falso, abrir a área limpa a subpasta; desmontar com gravação ativa para e apaga o arquivo.
   - Checklist no aparelho: forçar o fechamento do app com um vídeo da área aberto; ao abrir de novo, a subpasta está vazia.
 
-- [ ] **R-T10** — Servidor: buscar mensagens anteriores com cursor `before` (P1, confirmado, depende de: nenhuma)
+- [x] **R-T10** — Servidor: buscar mensagens anteriores com cursor `before` (P1, confirmado, depende de: nenhuma)
   - Problema: as queries de listagem (`packages/shared/src/messages.ts` e `packages/shared/src/vault.ts`) só aceitam `after`. Sem ele, o servidor devolve as últimas `limit` (máximo 100) e não há como buscar o que veio antes (`apps/server/src/messages/messages.ts` e `apps/server/src/vault/vault.ts`).
   - Cenário: o histórico mais antigo do chat e da área +18 fica inacessível.
   - Correção: `before: z.uuid().optional()` nos dois esquemas de query, recusando `after` e `before` juntos com `VALIDATION_ERROR`. Com `before`, `WHERE seq < <seq do cursor> ORDER BY seq DESC LIMIT ?` e devolva em ordem crescente. Cursor desconhecido dá 400 `INVALID_CURSOR`, como o `after`.

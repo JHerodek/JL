@@ -37,11 +37,19 @@ export const markMessageReadPayloadSchema = z.object({
   messageId: z.uuid(),
 });
 
-/** Query de GET /api/v1/messages: `after` é o id da última mensagem já recebida. */
-export const listMessagesQuerySchema = z.object({
-  after: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
+/**
+ * Query de GET /api/v1/messages. `after` é o id da última mensagem já recebida; `before` é a
+ * mais antiga já mostrada, para carregar a página anterior. Os dois juntos são recusados.
+ */
+export const listMessagesQuerySchema = z
+  .object({
+    after: z.uuid().optional(),
+    before: z.uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .refine((query) => query.after === undefined || query.before === undefined, {
+    message: 'Use after ou before, não os dois.',
+  });
 
 /** Resposta de GET /api/v1/messages. */
 export const listMessagesResponseSchema = z.object({
