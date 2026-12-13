@@ -21,7 +21,7 @@ import { notifyPartner, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
 import { listLocations, saveLocation } from '../location/location.js';
-import { resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
+import { activeAlertsOfPartner, resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -78,6 +78,13 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
     socket.emit(SOCKET_EVENTS.locationState, {
       locations: listLocations(db, { coupleId: socket.data.auth.coupleId }),
     });
+    // Alerta de SOS do parceiro ainda ativo: quem conecta agora (app fechado antes) também recebe.
+    for (const alert of activeAlertsOfPartner(db, {
+      coupleId: socket.data.auth.coupleId,
+      userId: socket.data.auth.userId,
+    })) {
+      socket.emit(SOCKET_EVENTS.sosTrigger, alert);
+    }
 
     socket.on(SOCKET_EVENTS.locationUpdate, (payload: unknown, ack?: unknown) => {
       handle(
@@ -125,6 +132,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
                 senderName: auth.name,
                 kind: 'text',
                 body: SOS_PUSH_BODY,
+                channelId: SOS_PUSH_CHANNEL,
                 logError: (message) => logError(message, undefined),
               }).catch((error: unknown) => logError('falha ao montar notificação push', error));
             }
@@ -315,6 +323,8 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
 
 /** Texto do aviso de SOS. Fixo: não mostra quem enviou nem a posição. */
 const SOS_PUSH_BODY = 'Alerta de SOS: seu parceiro precisa de você.';
+/** Canal de alarme do app (criado no aparelho, com permissão para tocar no Não Perturbe). */
+const SOS_PUSH_CHANNEL = 'sos-alarm';
 
 /** Tipo do aviso: texto quando não há mídia. */
 function pushKindOf(mediaKind: 'image' | 'audio' | 'video' | null): PushKind {

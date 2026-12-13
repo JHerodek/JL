@@ -239,7 +239,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F5-T05: o SOS envia a localização mesmo se o compartilhamento estiver pausado?" Opções: "Sim, o SOS ignora a pausa (Recomendado): numa emergência a posição é o que importa" / "Não, respeita a pausa e envia só o alerta".
   - Aceite: testes do gesto (soltar antes de 2 s não dispara; 2 s dispara uma vez), do intervalo de envio e do encerramento; checklist: segurar o botão em várias telas, inclusive na área +18.
 
-- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03)
+- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03) Parcial: com o app aberto, o alarme toca em loop, vibra e abre a tela cheia com o mapa; com o app fechado, o aviso chega pelo push do canal de alarme, mas a tela cheia e o alarme em loop dependem de tela cheia nativa (pendente).
   - Arquivos: `apps/mobile/src/sos/receiver*`, canal de notificação de alarme no `app.config.ts`, tela `app/sos-alert.tsx`.
   - Comportamento: notificação de alta prioridade com som de alarme mesmo no silencioso, vibração contínua e abertura em tela cheia; tela com mapa e posição ao vivo, horário do disparo e aviso quando o parceiro tocar "Estou bem".
   - Dúvida a perguntar: "F5-T06: o alarme do SOS deve tocar mesmo com o celular em Não Perturbe?" Opções: "Sim, pedindo a permissão de acesso ao Não Perturbe na configuração (Recomendado): emergência não pode ser silenciada" / "Não, só toca se o celular não estiver em Não Perturbe".
@@ -311,6 +311,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
 | 2026-12-13 | F5-T05 | O SOS envia a localização mesmo se o compartilhamento estiver pausado? | Sim, o SOS ignora a pausa (a pausa continua valendo para a localização comum) |
 | 2026-12-13 | F5-T03 | Qual mapa usar na tela de localização dos dois? | react-native-maps com OpenStreetMap (sem chave de API do Google) |
+| 2026-12-13 | F5-T06 | O alarme do SOS deve tocar mesmo com o celular em Não Perturbe? | Sim, pedindo a permissão de acesso ao Não Perturbe (canal de alarme com permissão para furar o modo) |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes

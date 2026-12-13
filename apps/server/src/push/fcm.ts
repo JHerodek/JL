@@ -9,6 +9,8 @@ export interface PushMessage {
   token: string;
   title: string;
   body: string;
+  /** Canal de notificação do Android. Sem ele, o canal padrão. */
+  channelId?: string;
 }
 
 export interface PushSender {
@@ -92,7 +94,10 @@ export function createFcmSender(options: FcmOptions): PushSender {
             message: {
               token: message.token,
               notification: { title: message.title, body: message.body },
-              android: { priority: 'HIGH' },
+              android: {
+                priority: 'HIGH',
+                ...(message.channelId ? { notification: { channel_id: message.channelId } } : {}),
+              },
             },
           }),
         });
