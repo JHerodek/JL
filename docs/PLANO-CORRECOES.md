@@ -105,7 +105,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Teste: o fluxo de gravação passa por `holdAutoLock`.
   - Checklist no aparelho: primeira gravação de áudio na área (com a permissão ainda não dada) não fecha a área; a biometria abre a área sem voltar para fechada.
 
-- [ ] **C-T13** — Servidor: limite do pareamento por IP real (P2, confirmado, depende de: nenhuma)
+- [x] **C-T13** — Servidor: limite do pareamento por IP real (P2, confirmado, depende de: nenhuma)
   - Problema: o servidor roda atrás do Caddy e `Fastify(...)` em `apps/server/src/app.ts` não tem `trustProxy`; `request.ip` é sempre o IP do Caddy, então o limite de 10 tentativas por minuto vale para todos juntos.
   - Correção: `trustProxy: true` no `Fastify(...)`. É seguro porque a porta 3000 só fica exposta na rede interna do Compose (`deploy/docker-compose.yml` usa `expose`, não `ports`).
   - Teste: `app.test.ts`: requisições com `X-Forwarded-For` diferentes têm limites separados.
