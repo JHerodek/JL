@@ -144,7 +144,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F2-T04: qual limite de duração do vídeo?" Opções: "60 s e compressão média (Recomendado): poupa o disco da AWS" / "3 min e compressão média" / "Sem limite, só compressão".
   - Aceite: teste da validação de tamanho e duração; checklist: gravar, enviar e assistir com streaming.
 
-- [ ] **F2-T05** — Notificações push via Firebase Cloud Messaging (P1, 1d, depende de: F1-T04, F1-T05)
+- [x] **F2-T05** — Notificações push via Firebase Cloud Messaging (P1, 1d, depende de: F1-T04, F1-T05)
   - Arquivos: `apps/server/src/push/`, `apps/mobile/src/push/`, `app.config.ts` (plugin de notificações).
   - Pré-requisito `[PREENCHER]`: o usuário cria o projeto no Firebase e fornece `google-services.json` (fora do git) e a credencial do servidor por variável de ambiente.
   - Aceite: teste do servidor com o envio mockado (notificação de texto mostra o remetente; de mídia, o tipo; nunca conteúdo +18); checklist no aparelho.
@@ -253,6 +253,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F2-T02 | A foto pode ter legenda? | Sim, legenda opcional; mensagem sem texto e sem foto continua recusada |
 | 2026-12-13 | F2-T04 | Qual limite de duração do vídeo gravado? | 60 s e compressão média (Recomendado) |
 | 2026-12-13 | F2-T04 | Como comprimir o vídeo no Android? | Câmera do sistema, sem compressão no app (o seletor só comprime no iOS; o app é só Android). Limite de tamanho do servidor (50 MB) continua valendo |
+| 2026-12-13 | F2-T05 | Como o servidor envia push pelo FCM? | FCM HTTP v1 com fetch e conta de serviço (sem firebase-admin), para manter o servidor leve |
 
 ## 7. Estratégia de testes
 

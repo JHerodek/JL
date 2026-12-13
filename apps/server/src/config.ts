@@ -3,6 +3,8 @@ export interface ServerConfig {
   port: number;
   databasePath: string;
   mediaDir: string;
+  /** Arquivo JSON da conta de serviço do Firebase. Sem ele, o push fica desligado. */
+  fcmServiceAccountPath?: string;
 }
 
 /**
@@ -20,5 +22,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     port,
     databasePath: env.DATABASE_PATH ?? 'data/lj.db',
     mediaDir: env.MEDIA_DIR ?? 'data/media',
+    ...(env.FCM_SERVICE_ACCOUNT_PATH
+      ? { fcmServiceAccountPath: env.FCM_SERVICE_ACCOUNT_PATH }
+      : {}),
   };
 }

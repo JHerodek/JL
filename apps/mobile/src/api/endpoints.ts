@@ -38,6 +38,15 @@ export function createEndpoints(client: ApiClient) {
       return client.request('/api/v1/me', { parser: meResponseSchema });
     },
 
+    /** Guarda o token de push do aparelho (resposta 204, sem corpo). */
+    savePushToken(token: string): Promise<void> {
+      return client.request('/api/v1/devices/push-token', {
+        method: 'PUT',
+        body: { token },
+        parser: { parse: () => undefined },
+      });
+    },
+
     listMessages(query: { after?: string; limit?: number }): Promise<ListMessagesResponse> {
       return client.request('/api/v1/messages', {
         query,

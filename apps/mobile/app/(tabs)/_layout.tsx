@@ -1,11 +1,13 @@
 import { Redirect, Tabs } from 'expo-router';
 
 import { useSession } from '../../src/auth/session';
+import { usePushRegistration } from '../../src/push/use-push-registration';
 import { strings } from '../../src/strings';
 
 /** Abas do app. Sem sessão, volta para o pareamento. */
 export default function TabsLayout() {
   const { status } = useSession();
+  usePushRegistration();
   if (status !== 'signed-in') {
     return <Redirect href="/pair" />;
   }

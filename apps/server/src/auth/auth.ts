@@ -6,6 +6,7 @@ import { hashSecret } from './crypto.js';
 
 /** Quem está autenticado numa requisição REST ou numa conexão Socket.IO. */
 export interface AuthContext {
+  deviceId: string;
   userId: string;
   coupleId: string;
   name: string;
@@ -23,7 +24,7 @@ const BEARER = /^Bearer\s+(\S+)$/;
 export function authenticateToken(db: Database, token: string): AuthContext | undefined {
   const row = db
     .prepare(
-      `SELECT u.id AS userId, u.couple_id AS coupleId, u.name AS name
+      `SELECT d.id AS deviceId, u.id AS userId, u.couple_id AS coupleId, u.name AS name
        FROM tokens t
        JOIN devices d ON d.id = t.device_id
        JOIN users u ON u.id = d.user_id
