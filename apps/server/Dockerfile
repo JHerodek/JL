@@ -16,7 +16,8 @@ FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
-    DATABASE_PATH=/data/lj.db
+    DATABASE_PATH=/data/lj.db \
+    MEDIA_DIR=/data/media
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/

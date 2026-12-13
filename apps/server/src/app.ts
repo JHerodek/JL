@@ -1,9 +1,12 @@
+import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import type { Database } from 'better-sqlite3';
 
 import { AppError } from './auth/errors.js';
 import { registerAuthRoutes } from './auth/routes.js';
+import { MEDIA_MAX_UPLOAD_BYTES } from '@lj/shared';
+import { registerMediaRoutes } from './media/routes.js';
 import { registerMessageRoutes } from './messages/routes.js';
 import { attachGateway } from './realtime/gateway.js';
 
@@ -14,15 +17,27 @@ export interface BuildAppOptions {
   now?: () => Date;
   /** Limite de pareamento por IP e minuto. Padrão: 10. */
   pairingRateLimitPerMinute?: number;
+  /** Pasta dos arquivos de mídia (fora de qualquer rota estática). Padrão: data/media. */
+  mediaDir?: string;
 }
 
 /** Monta a aplicação Fastify. O banco é injetado para facilitar testes. */
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
-  const { db, logger = true, now = () => new Date(), pairingRateLimitPerMinute = 10 } = options;
+  const {
+    db,
+    logger = true,
+    now = () => new Date(),
+    pairingRateLimitPerMinute = 10,
+    mediaDir = 'data/media',
+  } = options;
   const app = Fastify({ logger });
 
   // Limite só nas rotas que pedirem (config.rateLimit), não globalmente.
   await app.register(rateLimit, { global: false });
+  // Upload de mídia: um arquivo por requisição, sem campos de texto, no maior limite por tipo.
+  await app.register(multipart, {
+    limits: { files: 1, fields: 0, fileSize: MEDIA_MAX_UPLOAD_BYTES },
+  });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof AppError) {
@@ -59,6 +74,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.decorateRequest('auth', undefined);
   registerAuthRoutes(app, { db, now, pairingRateLimitPerMinute });
   registerMessageRoutes(app, db);
+  registerMediaRoutes(app, { db, mediaDir, now });
 
   const io = attachGateway(app.server, {
     db,

@@ -2,6 +2,7 @@ export interface ServerConfig {
   host: string;
   port: number;
   databasePath: string;
+  mediaDir: string;
 }
 
 /**
@@ -18,5 +19,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     host: env.HOST ?? '0.0.0.0',
     port,
     databasePath: env.DATABASE_PATH ?? 'data/lj.db',
+    mediaDir: env.MEDIA_DIR ?? 'data/media',
   };
 }

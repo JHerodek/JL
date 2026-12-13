@@ -126,7 +126,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F2 — Mídia e push
 
-- [ ] **F2-T01** — Upload e download autenticados de mídia no servidor (P0, 1d, depende de: F1-T04)
+- [x] **F2-T01** — Upload e download autenticados de mídia no servidor (P0, 1d, depende de: F1-T04)
   - Arquivos: `apps/server/src/media/`, migração `media`.
   - Comportamento: `POST /api/v1/media` (multipart, limite de tamanho por tipo, nome gerado pelo servidor), `GET /api/v1/media/:id` com auth e suporte a `Range` (vídeo).
   - Aceite: testes cobrem upload válido, tipo recusado, tamanho excedido, download sem token (401) e com `Range` (206).
