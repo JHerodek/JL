@@ -4,10 +4,10 @@
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
-RUN npm ci --workspace @lj/shared --workspace @lj/server
+RUN npm ci --include-workspace-root --workspace @lj/shared --workspace @lj/server
 COPY packages/shared packages/shared
 COPY apps/server apps/server
 RUN npm run build -w @lj/shared && npm run build -w @lj/server
