@@ -256,7 +256,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/server/src/lists/`, `apps/mobile/src/lists/`.
   - Aceite: testes com dois clientes: item criado, marcado e removido sincroniza; edição simultânea resolve por última escrita com timestamp do servidor.
 
-- [ ] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05, F1-T07)
+- [x] **F6-T03** — Humor/status do dia (P2, 0.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/mood/`, `apps/mobile/src/mood/`.
   - Aceite: teste do evento `mood:update` e da exibição do humor do outro.
 
@@ -315,6 +315,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F6-T01 | Como contar os dias juntos e as datas especiais? | Dia de início e datas especiais guardados no servidor (os dois celulares veem a mesma lista); dia do início conta como 0; data especial repete todo ano; 29/fev em ano comum cai em 1/mar. Tomada pelo Claude na implementação, sem pergunta; revisar se preferirem outra regra |
 | 2026-12-13 | F6-T02 | Como apagar e resolver edições simultâneas nas listas? | Apagar marca o item como removido (sincroniza a remoção); cada campo tem última escrita vence pelo horário do servidor. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F6-T04 | Como disparar o lembrete da agenda? | Lembrete local em cada celular (expo-notifications), agendado a partir da lista do servidor ao abrir a aba de dia a dia; não usa push. Tomada pelo Claude na implementação, sem pergunta |
+| 2026-12-13 | F6-T03 | Quais humores existem e como o parceiro os vê? | Seis opções fixas (Feliz, Tranquilo(a), Cansado(a), Triste, Animado(a), Estressado(a)); última escolha de cada um, sem histórico; tocar de novo limpa. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
