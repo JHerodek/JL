@@ -35,6 +35,9 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  widget: {
+    empty: 'Ainda sem desenho',
+  },
   drawingScreen: {
     clear: 'Limpar',
     colorLabel: 'Cor do traço',

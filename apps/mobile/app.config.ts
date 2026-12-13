@@ -35,6 +35,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'react-native-android-widget',
+      {
+        widgets: [
+          {
+            name: 'DrawingWidget',
+            label: 'Desenho do casal',
+            description: 'O último desenho do casal na tela inicial.',
+            minWidth: '110dp',
+            minHeight: '110dp',
+            targetCellWidth: 3,
+            targetCellHeight: 3,
+            resizeMode: 'horizontal|vertical',
+            updatePeriodMillis: 1_800_000,
+          },
+        ],
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         backgroundColor: '#FFFFFF',

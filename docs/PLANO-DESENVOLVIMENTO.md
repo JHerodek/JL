@@ -206,7 +206,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/drawing/snapshot*`.
   - Aceite: teste da função que gera o PNG a partir dos traços (com mock do Skia).
 
-- [ ] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05)
+- [ ] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05) Parcial: a imagem atualiza com o app aberto e o widget mostra o último PNG salvo; a atualização com o app fechado depende de push silencioso (pendente).
   - Arquivos: `apps/mobile/src/widget/`, config plugin no `app.config.ts`.
   - Dúvida a perguntar: "F4-T04: como implementar o widget Android?" Opções: "Biblioteca react-native-android-widget com config plugin do Expo (Recomendado): widget em JSX, sem código nativo próprio; confirmar compatibilidade com a versão do Expo" / "Módulo nativo próprio em Kotlin (Expo Modules API): controle total, mais trabalho" / "Sem widget; só notificação com a imagem".
   - Atualização do widget: push silencioso ou tarefa em segundo plano quando chega desenho novo.
@@ -307,6 +307,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F1-T07 | Qual texto a notificação comum mostra? | "Nova mensagem" para todos os tipos, sem nome, tipo nem conteúdo (privacy.md) |
 | 2026-12-13 | F3-T07 | O que fazer com os achados de privacidade não bloqueantes? | Tarefa F3-T07 de hardening: overlay no segundo plano, URLs de mídia fora dos logs e log de erro 500 |
 | 2026-12-13 | F3-T05 | Como tocar áudio e vídeo da área (o player precisa de arquivo)? | Decifrado sob demanda num arquivo temporário privado do cache, apagado ao sair da área (privacy.md); limite de tamanho por tipo no servidor (`?kind=`), igual à mídia comum |
+| 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes

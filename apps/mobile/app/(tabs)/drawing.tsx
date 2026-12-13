@@ -10,6 +10,11 @@ import { mergeStrokes, readDrawingState } from '../../src/drawing/drawing-state'
 import { sendClearDrawing, sendStrokeBatch } from '../../src/drawing/drawing-sync';
 import { StrokeBatcher } from '../../src/drawing/stroke-batcher';
 import { strokePath } from '../../src/drawing/skia-path';
+import { renderDrawingPng } from '../../src/drawing/snapshot';
+import { skiaSnapshotDeps } from '../../src/drawing/snapshot-skia';
+import { WIDGET_PNG_WIDTH } from '../../src/widget/DrawingWidget';
+import { publishWidgetPng } from '../../src/widget/widget-device';
+import { createWidgetUpdater, type WidgetUpdater } from '../../src/widget/widget-updater';
 import { newId } from '../../src/lib/uuid';
 import { strings } from '../../src/strings';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -37,11 +42,37 @@ export default function DrawingScreen() {
   const [live, setLive] = useState<DrawingStroke | undefined>(undefined);
 
   const socketRef = useRef<RealtimeSocket | null>(null);
+  const widgetRef = useRef<WidgetUpdater | null>(null);
   const batcherRef = useRef<StrokeBatcher | null>(null);
   const sizeRef = useRef(size);
   sizeRef.current = size;
   const colorRef = useRef(colors[0] ?? tokens.primary);
   colorRef.current = colors[colorIndex] ?? tokens.primary;
+
+  // Imagem do widget: acompanha o desenho do casal (F4-T04), com a proporção desta tela.
+  useEffect(() => {
+    const updater = createWidgetUpdater({
+      render: (current, aspect) =>
+        renderDrawingPng(
+          current,
+          { width: WIDGET_PNG_WIDTH, height: Math.round(WIDGET_PNG_WIDTH / aspect) },
+          skiaSnapshotDeps,
+        ),
+      publish: publishWidgetPng,
+      debounceMs: 1500,
+    });
+    widgetRef.current = updater;
+    return () => {
+      updater.cancel();
+      widgetRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (size.width > 0 && size.height > 0) {
+      widgetRef.current?.schedule(strokes, size.width / size.height);
+    }
+  }, [strokes, size]);
 
   useEffect(() => {
     if (!token) {
