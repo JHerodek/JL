@@ -26,7 +26,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Teste: `gateway.test.ts` com três sockets (dois do usuário A, um do B): o `sos:trigger` de A chega a B e não chega ao segundo socket de A; o mesmo para `sos:location` e `sos:resolve`. `incoming-sos.test.ts`: alerta com `userId` próprio é ignorado nos três eventos.
   - Checklist no aparelho: segurar o SOS 2 s; só o celular do parceiro toca.
 
-- [ ] **C-T02** — SOS: "Estou bem" repetido deve ser sucesso (P0, confirmado, depende de: nenhuma)
+- [x] **C-T02** — SOS: "Estou bem" repetido deve ser sucesso (P0, confirmado, depende de: nenhuma)
   - Problema: em `gateway.ts`, `sos:resolve` devolve `{ resolved: result?.changed ?? false }`. Se o ack da primeira tentativa se perdeu mas o servidor já encerrou o alerta, a nova tentativa recebe `resolved: false`, e `sos-device.ts`/`sos-session.ts` tratam isso como falha.
   - Cenário: rede ruim no "Estou bem"; a faixa de SOS nunca some e um novo SOS devolve `'already'` até reiniciar o app.
   - Correção: o ack de `sos:resolve` passa a devolver `resolved: true` sempre que, depois da chamada, o usuário não tem alerta ativo (alerta encerrado agora, ou nenhum alerta ativo). O repasse ao parceiro continua só quando `changed` for `true`.

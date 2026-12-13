@@ -322,4 +322,29 @@ describe('gateway do SOS: quem dispara não recebe o próprio alarme', () => {
     expect(onPartner[0]).toMatchObject({ status: 'resolved' });
     expect(onOwnOther).toEqual([]);
   });
+
+  it('"Estou bem" repetido responde resolved: true nas duas vezes e o parceiro recebe só um', async () => {
+    const { anaSos, joao } = await connectThree();
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+    const onPartner = collect(joao, SOCKET_EVENTS.sosResolve);
+
+    const first = await anaSos.emitWithAck(SOCKET_EVENTS.sosResolve, {});
+    const second = await anaSos.emitWithAck(SOCKET_EVENTS.sosResolve, {});
+    await settle();
+
+    expect(first).toEqual({ data: { resolved: true } });
+    expect(second).toEqual({ data: { resolved: true } });
+    expect(onPartner).toHaveLength(1);
+  });
+
+  it('"Estou bem" sem alerta ativo responde resolved: true e não avisa o parceiro', async () => {
+    const { anaSos, joao } = await connectThree();
+    const onPartner = collect(joao, SOCKET_EVENTS.sosResolve);
+
+    const ack = await anaSos.emitWithAck(SOCKET_EVENTS.sosResolve, {});
+    await settle();
+
+    expect(ack).toEqual({ data: { resolved: true } });
+    expect(onPartner).toEqual([]);
+  });
 });
