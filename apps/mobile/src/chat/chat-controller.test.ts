@@ -79,7 +79,16 @@ function setup(options: { history?: Message[]; connected?: boolean } = {}) {
     },
   );
   const listMessages = jest.fn(
-    async (query: { after?: string; limit?: number }): Promise<ListMessagesResponse> => {
+    async (query: {
+      after?: string;
+      before?: string;
+      limit?: number;
+    }): Promise<ListMessagesResponse> => {
+      if (query.before) {
+        const index = history.findIndex((m) => m.id === query.before);
+        const limit = query.limit ?? 50;
+        return { messages: history.slice(Math.max(0, index - limit), index) };
+      }
       if (query.after) {
         const index = history.findIndex((m) => m.id === query.after);
         return { messages: history.slice(index + 1) };
@@ -122,6 +131,45 @@ describe('ChatController', () => {
 
     expect(controller.getState().messages.map((m) => m.text)).toEqual(['oi']);
     expect(controller.getState().status).toBe('online');
+  });
+
+  it('carrega páginas anteriores ao topo, na ordem, sem duplicar, e para no início', async () => {
+    const history = Array.from({ length: 120 }, (_, i) => message(randomUUID(), PARTNER, `m${i}`));
+    const { controller, listMessages } = setup({ history, connected: true });
+    await controller.start();
+    expect(controller.getState().messages[0]?.text).toBe('m70');
+    expect(controller.getState().hasOlder).toBe(true);
+
+    await controller.loadOlder();
+    const texts = controller.getState().messages.map((m) => m.text);
+    expect(texts).toHaveLength(100);
+    expect(texts[0]).toBe('m20');
+    expect(texts[99]).toBe('m119');
+    expect(new Set(texts).size).toBe(100);
+
+    await controller.loadOlder();
+    expect(controller.getState().messages).toHaveLength(120);
+    expect(controller.getState().messages[0]?.text).toBe('m0');
+    expect(controller.getState().hasOlder).toBe(false);
+
+    const calls = listMessages.mock.calls.length;
+    await controller.loadOlder();
+    expect(listMessages.mock.calls.length).toBe(calls);
+  });
+
+  it('falha ao carregar anteriores mostra aviso, sem travar a próxima tentativa', async () => {
+    const history = Array.from({ length: 60 }, (_, i) => message(randomUUID(), PARTNER, `m${i}`));
+    const { controller, listMessages } = setup({ history, connected: true });
+    await controller.start();
+
+    listMessages.mockRejectedValueOnce(new Error('sem rede'));
+    await controller.loadOlder();
+    expect(controller.getState().notice).toBeDefined();
+    expect(controller.getState().loadingOlder).toBe(false);
+    expect(controller.getState().hasOlder).toBe(true);
+
+    await controller.loadOlder();
+    expect(controller.getState().messages).toHaveLength(60);
   });
 
   it('envia a mensagem pelo socket e a mostra como confirmada', async () => {

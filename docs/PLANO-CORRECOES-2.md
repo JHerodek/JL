@@ -101,7 +101,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: `before: z.uuid().optional()` nos dois esquemas de query, recusando `after` e `before` juntos com `VALIDATION_ERROR`. Com `before`, `WHERE seq < <seq do cursor> ORDER BY seq DESC LIMIT ?` e devolva em ordem crescente. Cursor desconhecido dá 400 `INVALID_CURSOR`, como o `after`.
   - Teste: `messages.test.ts` e o teste equivalente da área: 120 mensagens; a última página, depois `before` do primeiro id dela, traz as anteriores sem repetir; `after` e `before` juntos dão 400.
 
-- [ ] **R-T11** — Chat: carregar mensagens anteriores ao rolar para cima (P1, confirmado, depende de: R-T10)
+- [x] **R-T11** — Chat: carregar mensagens anteriores ao rolar para cima (P1, confirmado, depende de: R-T10)
   - Problema: o chat (`apps/mobile/src/chat/chat-controller.ts` e a tela `apps/mobile/app/(tabs)/chat.tsx`) só mostra a última página.
   - Correção: ao chegar ao topo da lista, buscar com `before=<id da mensagem mais antiga confirmada>` e juntar sem duplicar. Pare quando a resposta vier com menos itens que o `limit`. Indicador de carregamento conforme `docs/DESIGN.md`.
   - Teste: com API falsa, carregar anteriores junta na ordem certa, não duplica e para no fim.
