@@ -71,7 +71,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: `DELETE /api/v1/devices/push-token`, autenticada com o mesmo `requireAuth`, que apaga a linha de `push_tokens` do aparelho do token usado. Responde 204, também quando não havia token. Caminho e cliente no app (`apps/mobile/src/api/endpoints.ts`).
   - Teste: `routes.test.ts`: sem token, 401; com token, a linha some e a resposta é 204; chamada repetida também dá 204.
 
-- [ ] **R-T07** — App: "Sair" deixa localização, push e lembretes ligados (P1, confirmado, depende de: R-T06)
+- [x] **R-T07** — App: "Sair" deixa localização, push e lembretes ligados (P1, confirmado, depende de: R-T06)
   - Problema: `signOut` (`apps/mobile/src/auth/session.tsx`) só apaga a sessão. A tarefa de localização em segundo plano continua (notificação fixa e GPS ligado), o token de push continua no servidor e os lembretes da agenda continuam agendados.
   - Cenário: a pessoa toca em Sair e o celular segue com a notificação de localização, gastando bateria, e recebendo push do casal.
   - Correção: no `signOut`, nesta ordem, cada passo com o erro capturado sem impedir os seguintes:

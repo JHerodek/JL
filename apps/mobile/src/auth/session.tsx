@@ -9,10 +9,14 @@ import {
 } from 'react';
 
 import { createApiClient } from '../api/client';
+import { syncReminders } from '../agenda/reminders';
+import { deviceReminderScheduler } from '../agenda/device-scheduler';
 import { createEndpoints, type Endpoints } from '../api/endpoints';
 import { API_URL } from '../config';
+import { pauseSharing } from '../location/location-sharing';
 import { closeSosConnection } from '../sos/sos-device';
 import { clearSession, readSession, writeSession, type Session } from './session-store';
+import { runSignOut } from './sign-out';
 
 export type SessionStatus = 'loading' | 'signed-out' | 'signed-in';
 
@@ -61,10 +65,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     closeSosConnection();
-    await clearSession();
+    await runSignOut({
+      deletePushToken: () => api.deletePushToken(),
+      stopLocationSharing: () => pauseSharing(),
+      cancelReminders: () =>
+        syncReminders([], Date.now(), deviceReminderScheduler).then(() => undefined),
+      clearSession,
+    });
     setSession(null);
     setStatus('signed-out');
-  }, []);
+  }, [api]);
 
   const value = useMemo(
     () => ({ status, session, api, signInWithToken, signOut }),
