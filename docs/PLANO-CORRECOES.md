@@ -42,7 +42,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Teste: `pairing.test.ts`: código expirado, depois `start` funciona e o token antigo deixa de autenticar; código válido pendente dá 409; casal completo dá 409.
   - Checklist no aparelho: criar o casal, deixar o código expirar, tocar em Sair, criar de novo e parear; ler o QR da chave nova.
 
-- [ ] **C-T04** — Localização: servidor apaga a posição ao pausar (P0, confirmado, depende de: nenhuma)
+- [x] **C-T04** — Localização: servidor apaga a posição ao pausar (P0, confirmado, depende de: nenhuma)
   - Problema: não existe evento para pausar. O servidor guarda a última posição (`apps/server/src/location/location.ts`) e a envia em `location:state` a cada conexão, para sempre.
   - Cenário: a pessoa pausa o compartilhamento e o parceiro continua vendo a posição antiga dela indefinidamente.
   - Dúvida a perguntar: "C-T04: o que o servidor faz com a última posição quando a pessoa pausa?" Opções:

@@ -31,3 +31,11 @@ export const locationStateSchema = z.object({ locations: z.array(locationEntrySc
 
 export type LocationEntry = z.infer<typeof locationEntrySchema>;
 export type LocationState = z.infer<typeof locationStateSchema>;
+
+/** `location:pause` não leva dados: o servidor apaga a última posição de quem pausou. */
+export const locationPausePayloadSchema = z.object({}).strict();
+
+/** `location:paused` avisa o parceiro que a pessoa pausou. Leva só o id, sem coordenadas. */
+export const locationPausedSchema = z.object({ userId: z.string().min(1) }).strict();
+
+export type LocationPaused = z.infer<typeof locationPausedSchema>;

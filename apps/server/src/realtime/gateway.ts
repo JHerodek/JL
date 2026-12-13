@@ -6,6 +6,7 @@ import {
   SOCKET_EVENTS,
   clearDrawingPayloadSchema,
   listChangeSchema,
+  locationPausePayloadSchema,
   locationUpdatePayloadSchema,
   moodUpdatePayloadSchema,
   markMessageReadPayloadSchema,
@@ -22,7 +23,7 @@ import { markMessageRead, sendMessage, type MessageOptions } from '../messages/m
 import { notifyPartner, notifyPartnerSilently, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
-import { listLocations, saveLocation } from '../location/location.js';
+import { clearLocation, listLocations, saveLocation } from '../location/location.js';
 import { applyListChange, listItems } from '../lists/lists.js';
 import { listMoods, saveMood } from '../mood/mood.js';
 import {
@@ -148,6 +149,23 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
           });
           socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.locationUpdate, entry);
           return entry;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.locationPause, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        locationPausePayloadSchema,
+        payload,
+        (_data, auth) => {
+          clearLocation(db, { userId: auth.userId });
+          socket
+            .to(coupleRoom(auth.coupleId))
+            .emit(SOCKET_EVENTS.locationPaused, { userId: auth.userId });
+          return { paused: true };
         },
         logError,
       );
