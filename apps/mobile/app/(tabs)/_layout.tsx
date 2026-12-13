@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 
 import { useSession } from '../../src/auth/session';
 import { usePushRegistration } from '../../src/push/use-push-registration';
+import { useLocationSharing } from '../../src/location/use-location-sharing';
 import { strings } from '../../src/strings';
 import { TabBar } from '../../src/components/TabBar';
 
@@ -9,6 +10,7 @@ import { TabBar } from '../../src/components/TabBar';
 export default function TabsLayout() {
   const { status } = useSession();
   usePushRegistration();
+  useLocationSharing(status === 'signed-in');
   if (status !== 'signed-in') {
     return <Redirect href="/pair" />;
   }
