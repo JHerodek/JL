@@ -11,11 +11,19 @@ export const strings = {
   vault: {
     promptMessage: 'Confirme sua identidade',
     cancel: 'Cancelar',
-    placeholder: 'Área em construção.',
     lock: 'Fechar',
+    inputLabel: 'Escreva aqui',
+    send: 'Enviar',
+    attachPhoto: 'Foto',
+    empty: 'Nada por aqui ainda.',
+    noKey: 'Esta área ainda não tem chave. Refaça o pareamento para configurá-la.',
+    sendFailed: 'Não foi possível enviar. Tente de novo.',
+    loadFailed: 'Não foi possível carregar as mensagens.',
+    photoLabel: 'Foto',
+    photoFailed: 'Não foi possível abrir esta foto.',
   },
   vaultKey: {
-    qrTitle: 'Chave da área escondida',
+    qrTitle: 'Código de configuração',
     qrHint:
       'Mostre este código ao outro celular, presencialmente. A chave não passa pelo servidor.',
     scanTitle: 'Leia o código do outro celular',
