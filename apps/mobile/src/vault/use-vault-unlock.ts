@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer } from 'react';
 import { AppState } from 'react-native';
 
+import { isAutoLockHeld } from './auto-lock-guard';
 import { authenticateForVault } from './unlock-biometrics';
 import { reduceVaultUnlock, type VaultUnlockState } from './unlock-state';
 
@@ -10,7 +11,8 @@ export function useVaultUnlock(authenticate: () => Promise<boolean> = authentica
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
-      if (next !== 'active') {
+      // Seletor de foto aberto: o app sai do primeiro plano de propósito; não fecha a área.
+      if (next !== 'active' && !isAutoLockHeld()) {
         dispatch({ type: 'app_inactive' });
       }
     });

@@ -8,20 +8,11 @@ export type PushKind = 'text' | 'image' | 'audio' | 'video';
 export const PUSH_TITLE = 'LJ';
 
 /**
- * Texto do aviso. Não inclui o texto da mensagem nem o conteúdo da mídia: quem recebe vê
- * só quem enviou e o tipo (privacy.md: nada de preview em notificação).
+ * Texto do aviso. Genérico, como manda privacy.md: não mostra quem enviou, o tipo nem o conteúdo
+ * (sem preview em notificação). O parâmetro fica para não quebrar as chamadas; não é usado.
  */
-export function pushBodyFor(kind: PushKind, senderName: string): string {
-  switch (kind) {
-    case 'image':
-      return `${senderName} enviou uma foto`;
-    case 'audio':
-      return `${senderName} enviou um áudio`;
-    case 'video':
-      return `${senderName} enviou um vídeo`;
-    default:
-      return `${senderName} enviou uma mensagem`;
-  }
+export function pushBodyFor(): string {
+  return 'Nova mensagem';
 }
 
 export interface NotifyOptions {
@@ -40,7 +31,7 @@ export interface NotifyOptions {
  * (`unregistered`) é apagado, para não tentar de novo.
  */
 export async function notifyPartner(options: NotifyOptions): Promise<void> {
-  const { db, sender, coupleId, senderId, senderName, kind, logError = () => undefined } = options;
+  const { db, sender, coupleId, senderId, logError = () => undefined } = options;
   const targets = db
     .prepare(
       `SELECT pt.device_id AS deviceId, pt.token AS token
@@ -55,7 +46,7 @@ export async function notifyPartner(options: NotifyOptions): Promise<void> {
     const outcome = await sender.send({
       token: target.token,
       title: PUSH_TITLE,
-      body: pushBodyFor(kind, senderName),
+      body: pushBodyFor(),
     });
     if (outcome === 'unregistered') {
       db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(target.deviceId);
