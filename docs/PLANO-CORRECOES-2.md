@@ -25,7 +25,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
 
 ### P0
 
-- [ ] **R-T01** — Deploy: a imagem Docker do servidor não compila (P0, confirmado, depende de: nenhuma)
+- [x] **R-T01** — Deploy: a imagem Docker do servidor não compila (P0, confirmado, depende de: nenhuma)
   - Problema: em `apps/server/Dockerfile`, o estágio `build` roda `npm ci --workspace @lj/shared --workspace @lj/server`, que não instala as devDependencies da raiz, e o `typescript` só existe lá (`package.json` da raiz). Além disso, o `tsconfig.base.json` da raiz não é copiado, e `apps/server/tsconfig.json` e `packages/shared/tsconfig.json` herdam dele.
   - Cenário: `docker compose up -d --build` para no `RUN npm run build` com `tsc: not found` e, corrigido isso, `TS5083: Cannot read file '.../tsconfig.base.json'`.
   - Correção: no estágio `build`, acrescente `COPY tsconfig.base.json ./` junto dos `package.json`, e troque o `npm ci` por `npm ci --include-workspace-root --workspace @lj/shared --workspace @lj/server`. Não mude o estágio `runtime`.
