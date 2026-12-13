@@ -3,8 +3,8 @@ import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import {
   SOCKET_EVENTS,
-  socketAckSchema,
   vaultMessageSchema,
+  type CryptoEnvelope,
   type MediaKind,
   type VaultMessage,
 } from '@lj/shared';
@@ -27,6 +27,9 @@ import { newId } from '../lib/uuid';
 import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
 import { devicePrivateFileSink } from './private-files.device';
+import { sendQueuedEnvelope } from './vault-send';
+import { createVaultQueueStorage } from './vault-queue.storage';
+import { VaultQueue } from './vault-queue';
 import { createPrivateFiles } from './private-files';
 import { sealAttachment } from './vault-attachments';
 import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
@@ -81,6 +84,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const socketRef = useRef<RealtimeSocket | null>(null);
+  const queueRef = useRef<VaultQueue | null>(null);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
 
@@ -135,6 +139,14 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       }
     });
 
+    const queue = new VaultQueue({
+      store: createVaultQueueStorage(userId),
+      send: (queued) => sendQueuedEnvelope(socketRef.current, queued),
+    });
+    queueRef.current = queue;
+    socket.on('connect', () => void flushQueue());
+    void queue.load().then(() => flushQueue());
+
     listVaultMessages(apiOptions).then(
       (messages) => {
         const opened = messages.map(toItem).filter((item): item is VaultItem => item !== undefined);
@@ -146,6 +158,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     return () => {
       socket.disconnect();
       socketRef.current = null;
+      queueRef.current = null;
     };
   }, [sodium, key, token, userId, baseUrl]);
 
@@ -176,7 +189,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       return;
     }
     const cipher = createVaultCipher(sodium);
-    await emit(sealVaultText(cipher, key, text), text.length > 0);
+    await emit(sealVaultText(cipher, key, text));
     setDraft('');
   }
 
@@ -202,7 +215,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
         setNotice(strings.vault.sendFailed);
         return;
       }
-      await emit(envelope, true);
+      await emit(envelope);
     } catch {
       setNotice(strings.vault.sendFailed);
     }
@@ -265,35 +278,46 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     }
   }
 
-  async function emit(envelope: ReturnType<typeof sealVaultText>, ok: boolean) {
-    const socket = socketRef.current;
-    if (!socket || !ok) {
+  /**
+   * Guarda o envelope na fila e tenta enviar. Sem conexão a mensagem fica no aparelho, cifrada,
+   * e vai na próxima vez que o socket conectar (F3-T06).
+   */
+  async function emit(envelope: CryptoEnvelope) {
+    const queue = queueRef.current;
+    if (!queue) {
       setNotice(strings.vault.sendFailed);
       return;
     }
-    try {
-      const ack = socketAckSchema.parse(
-        await socket.emitWithAck(SOCKET_EVENTS.vaultNew, { id: newId(), envelope }),
-      );
-      if (!('data' in ack)) {
-        setNotice(strings.vault.sendFailed);
-        return;
-      }
-      const message = vaultMessageSchema.parse(ack.data);
-      const payload = key
-        ? openVaultMessage(createVaultCipher(sodium as SodiumCore), key, message.envelope)
-        : undefined;
-      if (payload) {
-        setItems((current) =>
-          mergeItems(current, [
-            { id: message.id, mine: true, createdAt: message.createdAt, payload },
-          ]),
-        );
-      }
-      setNotice(null);
-    } catch {
-      setNotice(strings.vault.sendFailed);
+    await queue.enqueue(newId(), envelope, new Date().toISOString());
+    await flushQueue();
+  }
+
+  /** Envia a fila pendente. Mensagem confirmada entra na lista; o resto fica para depois. */
+  async function flushQueue() {
+    const queue = queueRef.current;
+    if (!queue || !sodium || !key) {
+      return;
     }
+    const cipher = createVaultCipher(sodium);
+    await queue.flush({
+      onSent: (message) => {
+        const payload = openVaultMessage(cipher, key, message.envelope);
+        if (payload) {
+          setItems((current) =>
+            mergeItems(current, [
+              {
+                id: message.id,
+                mine: message.senderId === userId,
+                createdAt: message.createdAt,
+                payload,
+              },
+            ]),
+          );
+        }
+      },
+      onRejected: () => setNotice(strings.vault.sendFailed),
+    });
+    setNotice(queue.pending().length > 0 ? strings.vault.queued : null);
   }
 
   if (key === null) {
