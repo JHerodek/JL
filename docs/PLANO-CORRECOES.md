@@ -32,7 +32,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: o ack de `sos:resolve` passa a devolver `resolved: true` sempre que, depois da chamada, o usuário não tem alerta ativo (alerta encerrado agora, ou nenhum alerta ativo). O repasse ao parceiro continua só quando `changed` for `true`.
   - Teste: `gateway.test.ts`: dois `sos:resolve` seguidos devolvem `resolved: true` nos dois, e o parceiro recebe só um evento. `sos:resolve` sem alerta ativo devolve `resolved: true`.
 
-- [ ] **C-T03** — Pareamento: permitir recomeçar quando o código expira ou a resposta se perde (P0, confirmado, depende de: nenhuma)
+- [x] **C-T03** — Pareamento: permitir recomeçar quando o código expira ou a resposta se perde (P0, confirmado, depende de: nenhuma)
   - Problema: `startPairing` (`apps/server/src/auth/pairing.ts`) recusa com 409 `COUPLE_ALREADY_EXISTS` assim que existe qualquer linha em `couples`, mesmo com o casal incompleto.
   - Cenário: o código passa dos 10 min (410), ou a resposta de `/pairing/start` se perde. Daí em diante todo `/pairing/start` dá 409 e só limpando o banco de produção dá para sair.
   - Dúvida a perguntar: "C-T03: como sair de um pareamento que não terminou?" Opções:

@@ -321,6 +321,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F5-T06 | A F5-T06 fecha agora, com a tela cheia nativa com o app fechado como checklist no aparelho? | Sim, marcada como concluída: o critério de código é coberto pelos testes; a tela cheia com app fechado é checada no aparelho |
 | 2026-12-13 | FV-T02 | Remover `components/Header.tsx`, sem nenhum uso? | Remover |
 | 2026-12-13 | FV-T04 | Remover a tabela `app_meta`, sem uso no código? | Manter (custo zero; sem migração) |
+| 2026-12-13 | C-T03 | Como sair de um pareamento que não terminou (código expirado ou resposta perdida)? | `/pairing/start` recria o casal se ele tiver só 1 pessoa e nenhum código válido (Recomendado) |
 
 ## 7. Estratégia de testes
 
