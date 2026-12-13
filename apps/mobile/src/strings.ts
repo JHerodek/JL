@@ -35,6 +35,16 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  sos: {
+    button: 'SOS',
+    hint: 'Segure por 2 segundos para enviar o alerta de SOS',
+    sent: 'SOS enviado • compartilhando sua localização',
+    imOk: 'Estou bem',
+    close: 'Fechar',
+    noPosition: 'Não consegui sua localização. Tente de novo.',
+    failed: 'Não consegui enviar o SOS agora. Tente de novo.',
+    resolveFailed: 'Não consegui avisar que está tudo bem. Tente de novo.',
+  },
   location: {
     notificationTitle: 'LJ',
     notificationBody: 'Compartilhando sua localização com o outro celular.',
