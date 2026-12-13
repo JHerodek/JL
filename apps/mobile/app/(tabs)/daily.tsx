@@ -42,7 +42,12 @@ export default function DailyScreen() {
       setMessage(strings.daily.invalidDate);
       return;
     }
-    await api.setStartDate(startInput);
+    try {
+      await api.setStartDate(startInput);
+    } catch {
+      setMessage(strings.errors.generic);
+      return;
+    }
     setStartInput('');
     setMessage(undefined);
     await reload();
@@ -53,7 +58,12 @@ export default function DailyScreen() {
       setMessage(strings.daily.invalidDate);
       return;
     }
-    await api.addSpecialDate({ label: label.trim(), date: dateInput });
+    try {
+      await api.addSpecialDate({ label: label.trim(), date: dateInput });
+    } catch {
+      setMessage(strings.errors.generic);
+      return;
+    }
     setLabel('');
     setDateInput('');
     setMessage(undefined);
@@ -61,7 +71,12 @@ export default function DailyScreen() {
   }
 
   async function remove(id: string) {
-    await api.deleteSpecialDate(id);
+    try {
+      await api.deleteSpecialDate(id);
+    } catch {
+      setMessage(strings.errors.generic);
+      return;
+    }
     await reload();
   }
 
@@ -107,7 +122,12 @@ export default function DailyScreen() {
           ))
         )}
         <Text style={styles.label}>{strings.daily.specialLabel}</Text>
-        <TextInput value={label} onChangeText={setLabel} style={styles.input} />
+        <TextInput
+          accessibilityLabel={strings.daily.specialLabel}
+          value={label}
+          onChangeText={setLabel}
+          style={styles.input}
+        />
         <Text style={styles.label}>{strings.daily.specialDate}</Text>
         <TextInput
           value={dateInput}
