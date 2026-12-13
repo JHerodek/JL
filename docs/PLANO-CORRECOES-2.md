@@ -138,7 +138,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: no reconectar, além do `syncAfterLast`, busque de novo a última página e atualize `readAt` das mensagens que já estão na tela, juntando por id.
   - Teste: mensagem própria sem `readAt`; ao reconectar, a última página traz `readAt` e a tela passa a mostrar "Lido".
 
-- [ ] **R-T18** — Agenda: lembrete de compromisso do parceiro só é agendado ao abrir "Dia a dia" (P2, confirmado, depende de: nenhuma)
+- [x] **R-T18** — Agenda: lembrete de compromisso do parceiro só é agendado ao abrir "Dia a dia" (P2, confirmado, depende de: nenhuma)
   - Problema: `apps/mobile/src/agenda/AgendaSection.tsx` só sincroniza os lembretes ao montar. Um compromisso criado pelo parceiro só ganha lembrete neste celular se a pessoa abrir a aba antes da hora.
   - Correção: sincronize os lembretes também ao abrir o app e ao voltar para o primeiro plano, no `apps/mobile/app/(tabs)/_layout.tsx`, reaproveitando a mesma função de sincronização.
   - Teste: montar o layout das abas chama a sincronização dos lembretes.
