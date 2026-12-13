@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -52,7 +53,7 @@ export default function ChatScreen() {
   const { tokens } = useTheme();
   const styles = useMemo(() => makeStyles(tokens), [tokens]);
   const { session, signOut } = useSession();
-  const { state, send, sendMedia } = useChat();
+  const { state, send, sendMedia, loadOlder } = useChat();
   const recorder = useVoiceRecorder();
   const [draft, setDraft] = useState('');
   const [pickerNotice, setPickerNotice] = useState<string | undefined>(undefined);
@@ -97,9 +98,11 @@ export default function ChatScreen() {
     })),
   ];
 
+  // Rola para o fim só quando chega mensagem nova no fim; carregar anteriores não mexe na posição.
+  const lastKey = rows[rows.length - 1]?.key;
   useEffect(() => {
     listRef.current?.scrollToEnd({ animated: true });
-  }, [rows.length]);
+  }, [lastKey]);
 
   async function handleSend() {
     const text = draft;
@@ -181,6 +184,17 @@ export default function ChatScreen() {
         data={rows}
         keyExtractor={(row) => row.key}
         contentContainerStyle={styles.list}
+        maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+        scrollEventThrottle={100}
+        onScroll={(event) => {
+          // Perto do topo, busca a página anterior. O controlador ignora se já estiver carregando.
+          if (event.nativeEvent.contentOffset.y < 120) {
+            void loadOlder();
+          }
+        }}
+        ListHeaderComponent={
+          state.loadingOlder ? <ActivityIndicator color={tokens.primary} /> : undefined
+        }
         ListEmptyComponent={<Text style={styles.empty}>{strings.chat.empty}</Text>}
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>

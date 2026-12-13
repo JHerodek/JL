@@ -12,13 +12,21 @@ import { newId } from '../lib/uuid';
 import { ChatController, type ChatState } from './chat-controller';
 import { openRealtime, sendOverSocket } from './realtime';
 
-const EMPTY_STATE: ChatState = { messages: [], pending: [], status: 'connecting' };
+const EMPTY_STATE: ChatState = {
+  messages: [],
+  pending: [],
+  status: 'connecting',
+  hasOlder: false,
+  loadingOlder: false,
+};
 
 export interface ChatHandle {
   state: ChatState;
   /** `true` quando a mensagem entrou na fila; `false` se o chat ainda não está pronto. */
   send(text: string): Promise<boolean>;
   sendMedia(media: LocalMedia, caption?: string): Promise<void>;
+  /** Carrega a página de mensagens anteriores (ao subir a lista). */
+  loadOlder(): Promise<void>;
 }
 
 /**
@@ -81,6 +89,9 @@ export function useChat(): ChatHandle {
     },
     sendMedia: async (media: LocalMedia, caption?: string) => {
       await controller?.sendMedia(media, caption);
+    },
+    loadOlder: async () => {
+      await controller?.loadOlder();
     },
   };
 }

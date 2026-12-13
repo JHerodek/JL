@@ -109,7 +109,11 @@ export function createEndpoints(client: ApiClient) {
       });
     },
 
-    listMessages(query: { after?: string; limit?: number }): Promise<ListMessagesResponse> {
+    listMessages(query: {
+      after?: string;
+      before?: string;
+      limit?: number;
+    }): Promise<ListMessagesResponse> {
       return client.request('/api/v1/messages', {
         query,
         parser: listMessagesResponseSchema,
