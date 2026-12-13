@@ -71,6 +71,16 @@ describe('GET /api/v1/messages', () => {
     expect(response.json().error.code).toBe('INVALID_CURSOR');
   });
 
+  it('recusa "after" e "before" juntos com 400', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/messages?after=${randomUUID()}&before=${randomUUID()}`,
+      headers: { authorization: `Bearer ${couple.ana.token}` },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json().error.code).toBe('VALIDATION_ERROR');
+  });
+
   it('rejeita limite fora da faixa com 400', async () => {
     const response = await app.inject({
       method: 'GET',

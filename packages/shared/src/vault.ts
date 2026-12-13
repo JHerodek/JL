@@ -24,11 +24,16 @@ export const sendVaultMessagePayloadSchema = z
   })
   .strict();
 
-/** Query de GET /api/v1/vault/messages, com o mesmo cursor de GET /api/v1/messages. */
-export const listVaultMessagesQuerySchema = z.object({
-  after: z.uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
+/** Query de GET /api/v1/vault/messages, com os mesmos cursores de GET /api/v1/messages. */
+export const listVaultMessagesQuerySchema = z
+  .object({
+    after: z.uuid().optional(),
+    before: z.uuid().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .refine((query) => query.after === undefined || query.before === undefined, {
+    message: 'Use after ou before, não os dois.',
+  });
 
 export const listVaultMessagesResponseSchema = z.object({
   messages: z.array(vaultMessageSchema),

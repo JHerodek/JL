@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { MESSAGE_TEXT_MAX_LENGTH, sendMessagePayloadSchema } from './messages.js';
+import {
+  listMessagesQuerySchema,
+  MESSAGE_TEXT_MAX_LENGTH,
+  sendMessagePayloadSchema,
+} from './messages.js';
 
 describe('esquemas de mensagem', () => {
   it('aceita id UUID e texto dentro do limite', () => {
@@ -37,5 +41,14 @@ describe('esquemas de mensagem', () => {
 
   it('recusa id que não é UUID', () => {
     expect(sendMessagePayloadSchema.safeParse({ id: 'abc', text: 'Oi' }).success).toBe(false);
+  });
+
+  it('query de listagem aceita um cursor por vez e recusa after e before juntos', () => {
+    const id = randomUUID();
+    expect(listMessagesQuerySchema.safeParse({ after: id }).success).toBe(true);
+    expect(listMessagesQuerySchema.safeParse({ before: id }).success).toBe(true);
+    expect(listMessagesQuerySchema.safeParse({ after: id, before: randomUUID() }).success).toBe(
+      false,
+    );
   });
 });

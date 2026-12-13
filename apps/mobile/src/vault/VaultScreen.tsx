@@ -40,6 +40,7 @@ import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
 import { fetchVaultPages } from './vault-sync';
 import { devicePrivateFileSink } from './private-files.device';
+import { discardOnLeave } from './leave-recording';
 import { sendQueuedEnvelope } from './vault-send';
 import { createVaultQueueStorage } from './vault-queue.storage';
 import { VaultQueue } from './vault-queue';
@@ -47,11 +48,14 @@ import { createPrivateFiles } from './private-files';
 import { sealAttachment } from './vault-attachments';
 import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
 import type { VaultPayload } from './vault-payload';
+import { createPhotoLoader, type PhotoLoader } from './photo-loader';
 import { holdAutoLock } from './auto-lock-guard';
 import { startAudioRecording } from './audio-start';
 import { devicePhotoSource } from './photo-source.device';
 import { NoKeyPanel } from './NoKeyPanel';
 import { shouldCover } from './privacy-cover';
+
+type VaultPhotoPayload = Extract<VaultPayload, { type: 'photo' }>;
 
 interface VaultItem {
   id: string;
@@ -105,6 +109,11 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const cursorRef = useRef<string | undefined>(undefined);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
+  // Refs para o efeito de saída ler o gravador e o estado mais recentes.
+  const recorderRef = useRef(recorder);
+  recorderRef.current = recorder;
+  const recordingRef = useRef(false);
+  recordingRef.current = recorder.state.phase === 'recording';
   const [covered, setCovered] = useState(false);
   const [showKey, setShowKey] = useState(false);
 
@@ -116,10 +125,16 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     return () => subscription.remove();
   }, []);
 
-  // Ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os arquivos temporários.
+  // Ao abrir e ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os temporários.
+  // Saindo com gravação em andamento, para o gravador e apaga o arquivo parcial sem cifra.
   useEffect(() => {
+    void privateFiles.clear();
     return () => {
-      void privateFiles.clear();
+      void discardOnLeave(
+        recordingRef.current,
+        () => recorderRef.current.discard(),
+        (uri) => devicePrivateFileSink.remove(uri),
+      ).finally(() => privateFiles.clear());
     };
   }, [privateFiles]);
 
@@ -202,26 +217,37 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     };
   }, [sodium, key, token, userId, baseUrl]);
 
-  // Abre as fotos que ainda não estão em memória, uma vez por id.
+  // Um carregador de fotos por sessão da área: cada foto baixa uma vez (ver photo-loader.ts).
+  const photoLoaderRef = useRef<PhotoLoader<VaultPhotoPayload> | null>(null);
   useEffect(() => {
     if (!sodium || !key || !token) {
       return;
     }
     const cipher = createVaultCipher(sodium);
-    for (const item of items) {
-      if (item.payload.type !== 'photo' || opened[item.id]) {
-        continue;
-      }
-      const photo = item.payload;
-      downloadVaultMedia({ baseUrl, token }, photo.mediaId)
-        .then((ciphertext) => openVaultMedia(cipher, sodium, key, photo, ciphertext))
-        .then((bytes) => {
-          const uri = photoDataUri(sodium, photo.mimeType, bytes);
-          setOpened((current) => ({ ...current, [item.id]: uri }));
-        })
-        .catch(() => setNotice(strings.vault.photoFailed));
-    }
-  }, [items, opened, sodium, key, token, baseUrl]);
+    const loader = createPhotoLoader<VaultPhotoPayload>({
+      download: (mediaId) => downloadVaultMedia({ baseUrl, token }, mediaId),
+      open: async (photo, ciphertext) =>
+        photoDataUri(
+          sodium,
+          photo.mimeType,
+          openVaultMedia(cipher, sodium, key, photo, ciphertext),
+        ),
+      onOpened: (id, uri) => setOpened((current) => ({ ...current, [id]: uri })),
+      onFailed: () => setNotice(strings.vault.photoFailed),
+    });
+    photoLoaderRef.current = loader;
+    return () => {
+      loader.dispose();
+      photoLoaderRef.current = null;
+    };
+  }, [sodium, key, token, baseUrl]);
+
+  useEffect(() => {
+    const photos = items.flatMap((item) =>
+      item.payload.type === 'photo' ? [{ id: item.id, photo: item.payload }] : [],
+    );
+    photoLoaderRef.current?.request(photos);
+  }, [items, sodium, key, token, baseUrl]);
 
   async function sendText() {
     const text = draft.trim();

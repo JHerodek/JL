@@ -9,6 +9,10 @@ export interface ChatState {
   messages: readonly Message[];
   pending: readonly OutboxItem[];
   status: ConnectionStatus;
+  /** Ainda há mensagens anteriores no servidor para carregar ao subir a lista. */
+  hasOlder: boolean;
+  /** Uma página anterior está sendo carregada agora. */
+  loadingOlder: boolean;
   /** Aviso curto para a tela (ex.: mensagem recusada pelo servidor). */
   notice?: string;
 }
@@ -17,17 +21,37 @@ export interface ChatDeps {
   userId: string;
   socket: RealtimeSocket;
   outbox: Outbox;
-  listMessages: (query: { after?: string; limit?: number }) => Promise<ListMessagesResponse>;
+  listMessages: (query: {
+    after?: string;
+    before?: string;
+    limit?: number;
+  }) => Promise<ListMessagesResponse>;
 }
 
 const PAGE_SIZE = 50;
+
+/** Ordem cronológica: por horário de criação e, em empate, pelo id (o mesmo critério do servidor). */
+function sortChronologically(messages: readonly Message[]): Message[] {
+  return [...messages].sort((a, b) => {
+    if (a.createdAt !== b.createdAt) {
+      return a.createdAt < b.createdAt ? -1 : 1;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
 
 /**
  * Estado do chat fora da tela: histórico, mensagens na fila, conexão e reconexão.
  * Ao conectar (ou reconectar), envia a fila e busca o que chegou enquanto estava fora.
  */
 export class ChatController {
-  private state: ChatState = { messages: [], pending: [], status: 'connecting' };
+  private state: ChatState = {
+    messages: [],
+    pending: [],
+    status: 'connecting',
+    hasOlder: true,
+    loadingOlder: false,
+  };
   private listeners = new Set<() => void>();
   private started = false;
   /** Ids de mensagens do parceiro já marcadas como lidas pelas buscas. */
@@ -106,8 +130,35 @@ export class ChatController {
       const page = await this.deps.listMessages({ limit: PAGE_SIZE });
       this.mergeServerMessages(page.messages);
       this.markUnreadAsRead(page.messages);
+      if (page.messages.length < PAGE_SIZE) {
+        this.setState({ hasOlder: false });
+      }
     } catch {
       this.setState({ notice: 'Não foi possível carregar as mensagens.' });
+    }
+  }
+
+  /**
+   * Carrega a página anterior à mensagem mais antiga (quando o usuário sobe a lista). Não roda
+   * de novo enquanto uma página estiver em andamento, nem depois de chegar ao início.
+   */
+  async loadOlder(): Promise<void> {
+    const oldest = this.state.messages[0];
+    if (!this.state.hasOlder || this.state.loadingOlder || !oldest) {
+      return;
+    }
+    this.setState({ loadingOlder: true });
+    try {
+      const page = await this.deps.listMessages({ before: oldest.id, limit: PAGE_SIZE });
+      this.prependServerMessages(page.messages);
+      this.markUnreadAsRead(page.messages);
+      if (page.messages.length < PAGE_SIZE) {
+        this.setState({ hasOlder: false });
+      }
+    } catch {
+      this.setState({ notice: 'Não foi possível carregar as mensagens anteriores.' });
+    } finally {
+      this.setState({ loadingOlder: false });
     }
   }
 
@@ -117,6 +168,21 @@ export class ChatController {
     // mensagem viraria o último ponto e as mensagens do parceiro anteriores a ela se perderiam.
     await this.syncAfterLast();
     await this.flush();
+    await this.refreshLatestPage();
+  }
+
+  /**
+   * Busca de novo a última página para pegar o `readAt` das mensagens já na tela: o aviso
+   * message:read pode ter se perdido na queda, e o sincronismo só traz as mais novas.
+   * Falha aqui não mostra aviso; a próxima reconexão tenta de novo.
+   */
+  private async refreshLatestPage(): Promise<void> {
+    try {
+      const page = await this.deps.listMessages({ limit: PAGE_SIZE });
+      this.mergeServerMessages(page.messages);
+    } catch {
+      // Sem aviso: é só o estado de "lido", e a próxima reconexão busca de novo.
+    }
   }
 
   private async syncAfterLast(): Promise<void> {
@@ -201,7 +267,10 @@ export class ChatController {
     });
   }
 
-  /** Acrescenta mensagens do servidor sem duplicar, mantendo a ordem de chegada. */
+  /**
+   * Junta mensagens do servidor sem duplicar e mantém a ordem cronológica. Uma mensagem que chega
+   * por socket durante uma busca entra na posição certa, e o cursor da próxima busca é a mais nova.
+   */
   private mergeServerMessages(incoming: readonly Message[]): void {
     const known = new Set(this.state.messages.map((m) => m.id));
     const fresh = incoming.filter((m) => !known.has(m.id));
@@ -211,7 +280,17 @@ export class ChatController {
     }
     const byId = new Map(updated.map((m) => [m.id, m]));
     const merged = this.state.messages.map((m) => byId.get(m.id) ?? m);
-    this.setState({ messages: [...merged, ...fresh] });
+    this.setState({ messages: sortChronologically([...merged, ...fresh]) });
+  }
+
+  /** Acrescenta mensagens anteriores no início da lista, sem duplicar e mantendo a ordem delas. */
+  private prependServerMessages(incoming: readonly Message[]): void {
+    const known = new Set(this.state.messages.map((m) => m.id));
+    const older = incoming.filter((m) => !known.has(m.id));
+    if (older.length === 0) {
+      return;
+    }
+    this.setState({ messages: sortChronologically([...older, ...this.state.messages]) });
   }
 
   private setState(patch: Partial<ChatState>): void {

@@ -72,11 +72,28 @@ export function sendVaultMessage(
   })();
 }
 
-/** Lista as mensagens da área do casal. Sem `after`, devolve as últimas; com `after`, as seguintes. */
+/**
+ * Lista as mensagens da área do casal. Sem cursor, devolve as últimas; com `after`, as seguintes;
+ * com `before`, as `limit` anteriores ao cursor, em ordem crescente.
+ */
 export function listVaultMessages(
   db: Database,
-  input: { coupleId: string; after?: string; limit: number },
+  input: { coupleId: string; after?: string; before?: string; limit: number },
 ): VaultMessage[] {
+  if (input.before !== undefined) {
+    const cursor = findRow(db, input.before);
+    if (!cursor || cursor.coupleId !== input.coupleId) {
+      throw new AppError(400, 'INVALID_CURSOR', 'Cursor de mensagens inválido.');
+    }
+    const rows = db
+      .prepare(
+        `SELECT * FROM (${SELECT_VAULT} WHERE couple_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?)
+         ORDER BY seq ASC`,
+      )
+      .all(input.coupleId, cursor.seq, input.limit) as VaultRow[];
+    return rows.map(toVaultMessage);
+  }
+
   if (input.after === undefined) {
     const rows = db
       .prepare(

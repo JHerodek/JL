@@ -57,6 +57,14 @@ export function createEndpoints(client: ApiClient) {
       });
     },
 
+    /** Apaga o token de push deste aparelho, ao sair (resposta 204, sem corpo). */
+    deletePushToken(): Promise<void> {
+      return client.request('/api/v1/devices/push-token', {
+        method: 'DELETE',
+        parser: { parse: () => undefined },
+      });
+    },
+
     /** Compromissos do casal, do mais próximo (F6-T04). */
     listAppointments(): Promise<AgendaResponse> {
       return client.request('/api/v1/agenda', { parser: agendaResponseSchema });
@@ -101,7 +109,11 @@ export function createEndpoints(client: ApiClient) {
       });
     },
 
-    listMessages(query: { after?: string; limit?: number }): Promise<ListMessagesResponse> {
+    listMessages(query: {
+      after?: string;
+      before?: string;
+      limit?: number;
+    }): Promise<ListMessagesResponse> {
       return client.request('/api/v1/messages', {
         query,
         parser: listMessagesResponseSchema,

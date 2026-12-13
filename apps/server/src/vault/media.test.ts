@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -88,6 +88,20 @@ describe('mídia cifrada da área +18', () => {
     });
 
     expect(read.statusCode).toBe(404);
+  });
+
+  it('upload acima do limite do tipo responde 413 e não deixa arquivo parcial', async () => {
+    const tooBig = await upload(
+      couple.ana.token,
+      Buffer.alloc(vaultMediaMaxBytes('image') + 1),
+      'image',
+    );
+    expect(tooBig.statusCode).toBe(413);
+    expect(tooBig.json().error.code).toBe('PAYLOAD_TOO_LARGE');
+
+    const vaultDir = join(mediaDir, 'vault');
+    const leftovers = existsSync(vaultDir) ? readdirSync(vaultDir) : [];
+    expect(leftovers).toEqual([]);
   });
 
   it('recusa envelope vazio e acima do limite', async () => {

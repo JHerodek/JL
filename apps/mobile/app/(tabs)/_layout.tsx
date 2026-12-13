@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { View } from 'react-native';
 
 import { useSession } from '../../src/auth/session';
+import { useAgendaReminderSync } from '../../src/agenda/use-agenda-reminder-sync';
 import { usePushRegistration } from '../../src/push/use-push-registration';
 import { useLocationSharing } from '../../src/location/use-location-sharing';
 import { strings } from '../../src/strings';
@@ -13,6 +14,7 @@ export default function TabsLayout() {
   const { status } = useSession();
   usePushRegistration();
   useLocationSharing(status === 'signed-in');
+  useAgendaReminderSync(status === 'signed-in');
   if (status !== 'signed-in') {
     return <Redirect href="/pair" />;
   }

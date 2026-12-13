@@ -6,6 +6,8 @@ export interface PrivateFileSink {
   /** Grava os bytes com esse nome e devolve o endereço do arquivo. */
   write(name: string, bytes: Uint8Array): Promise<string>;
   remove(uri: string): Promise<void>;
+  /** Apaga a pasta inteira de temporários, inclusive restos de sessões que não chegaram a limpar. */
+  wipeAll(): Promise<void>;
 }
 
 export interface PrivateFiles {
@@ -28,6 +30,7 @@ export function createPrivateFiles(sink: PrivateFileSink): PrivateFiles {
       const pending = [...uris];
       uris.clear();
       await Promise.all(pending.map((uri) => sink.remove(uri).catch(() => undefined)));
+      await sink.wipeAll().catch(() => undefined);
     },
     count: () => uris.size,
   };

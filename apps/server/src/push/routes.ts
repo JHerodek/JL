@@ -32,6 +32,16 @@ export function registerPushRoutes(app: FastifyInstance, db: Database): void {
         })();
         return reply.code(204).send();
       });
+
+      /** DELETE /api/v1/devices/push-token: apaga o token do aparelho que chama (ex.: ao sair). */
+      api.delete('/devices/push-token', { preHandler: requireAuth(db) }, async (request, reply) => {
+        const auth = request.auth;
+        if (!auth) {
+          throw new AppError(401, 'UNAUTHORIZED', 'Autenticação necessária.');
+        }
+        db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(auth.deviceId);
+        return reply.code(204).send();
+      });
     },
     { prefix: '/api/v1' },
   );

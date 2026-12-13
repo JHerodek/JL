@@ -25,6 +25,7 @@ export function registerMessageRoutes(app: FastifyInstance, db: Database): void 
           const messages = listMessages(db, {
             coupleId: auth.coupleId,
             after: query.data.after,
+            before: query.data.before,
             limit: query.data.limit,
           });
           return { messages };

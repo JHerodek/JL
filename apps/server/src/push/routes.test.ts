@@ -62,3 +62,61 @@ describe('PUT /api/v1/devices/push-token', () => {
     expect(rows).toEqual({ n: 1 });
   });
 });
+
+describe('DELETE /api/v1/devices/push-token', () => {
+  let db: Database.Database;
+  let app: FastifyInstance;
+  let couple: TestCouple;
+
+  beforeEach(async () => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+    couple = createTestCouple(db);
+    app = await buildApp({ db, logger: false, now: () => TEST_NOW });
+  });
+
+  afterEach(async () => {
+    await app.close();
+    db.close();
+  });
+
+  function remove(token: string | undefined) {
+    return app.inject({
+      method: 'DELETE',
+      url: '/api/v1/devices/push-token',
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  }
+
+  it('exige token (401)', async () => {
+    const response = await remove(undefined);
+
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('apaga o token do aparelho que chamou e responde 204', async () => {
+    await app.inject({
+      method: 'PUT',
+      url: '/api/v1/devices/push-token',
+      headers: { authorization: `Bearer ${couple.ana.token}` },
+      payload: { token: 'token-ana-ficticio' },
+    });
+    await app.inject({
+      method: 'PUT',
+      url: '/api/v1/devices/push-token',
+      headers: { authorization: `Bearer ${couple.joao.token}` },
+      payload: { token: 'token-joao-ficticio' },
+    });
+
+    const response = await remove(couple.ana.token);
+
+    expect(response.statusCode).toBe(204);
+    const rows = db.prepare('SELECT token FROM push_tokens').all();
+    expect(rows).toEqual([{ token: 'token-joao-ficticio' }]);
+  });
+
+  it('chamada repetida também responde 204, mesmo sem token guardado', async () => {
+    expect((await remove(couple.ana.token)).statusCode).toBe(204);
+    expect((await remove(couple.ana.token)).statusCode).toBe(204);
+  });
+});

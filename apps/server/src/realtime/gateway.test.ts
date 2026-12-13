@@ -347,4 +347,48 @@ describe('gateway do SOS: quem dispara não recebe o próprio alarme', () => {
     expect(ack).toEqual({ data: { resolved: true } });
     expect(onPartner).toEqual([]);
   });
+
+  it('ao conectar sem alerta do parceiro, recebe sos:state com lista vazia', async () => {
+    const joao = connect(url, couple.joao.token);
+    sockets.push(joao);
+    const states = collect(joao, SOCKET_EVENTS.sosState);
+
+    await waitConnected(joao);
+    await settle();
+
+    expect(states).toEqual([{ alerts: [] }]);
+  });
+
+  it('ao conectar com alerta ativo do parceiro, sos:state traz o alerta', async () => {
+    const anaSos = connect(url, couple.ana.token);
+    sockets.push(anaSos);
+    await waitConnected(anaSos);
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+
+    const joao = connect(url, couple.joao.token);
+    sockets.push(joao);
+    const states = collect(joao, SOCKET_EVENTS.sosState);
+    await waitConnected(joao);
+    await settle();
+
+    expect(states).toHaveLength(1);
+    expect(states[0]).toMatchObject({
+      alerts: [{ status: 'active', latitude: position.latitude }],
+    });
+  });
+
+  it('ao conectar, o próprio alerta não aparece em sos:state', async () => {
+    const anaSos = connect(url, couple.ana.token);
+    sockets.push(anaSos);
+    await waitConnected(anaSos);
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+
+    const anaOther = connect(url, couple.ana.token);
+    sockets.push(anaOther);
+    const states = collect(anaOther, SOCKET_EVENTS.sosState);
+    await waitConnected(anaOther);
+    await settle();
+
+    expect(states).toEqual([{ alerts: [] }]);
+  });
 });

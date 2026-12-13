@@ -138,6 +138,55 @@ describe('área +18 no servidor', () => {
   });
 });
 
+describe('área +18: paginação para trás com "before"', () => {
+  it('devolve as anteriores ao cursor, em ordem, sem repetir', () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    const couple = createTestCouple(db);
+    const ana = authenticateToken(db, couple.ana.token);
+    if (!ana) {
+      throw new Error('token de teste inválido');
+    }
+    const ids = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    ids.forEach((id, index) => {
+      sendVaultMessage(
+        db,
+        { id, envelope: envelope(`p${index}`), coupleId: ana.coupleId, senderId: ana.userId },
+        { now },
+      );
+    });
+
+    const lastTwo = listVaultMessages(db, { coupleId: ana.coupleId, limit: 2 });
+    expect(lastTwo.map((m) => m.id)).toEqual([ids[2], ids[3]]);
+
+    const before = listVaultMessages(db, {
+      coupleId: ana.coupleId,
+      before: lastTwo[0]?.id,
+      limit: 2,
+    });
+    expect(before.map((m) => m.id)).toEqual([ids[0], ids[1]]);
+  });
+
+  it('recusa cursor "before" de outro casal', () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db);
+    const couple = createTestCouple(db);
+    const ana = authenticateToken(db, couple.ana.token);
+    if (!ana) {
+      throw new Error('token de teste inválido');
+    }
+    const id = randomUUID();
+    sendVaultMessage(
+      db,
+      { id, envelope: envelope('x'), coupleId: ana.coupleId, senderId: ana.userId },
+      { now },
+    );
+    expect(() => listVaultMessages(db, { coupleId: 'outro-casal', before: id, limit: 50 })).toThrow(
+      AppError,
+    );
+  });
+});
+
 describe('GET /api/v1/vault/messages', () => {
   let db: Database.Database;
   let app: FastifyInstance;

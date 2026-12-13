@@ -18,8 +18,11 @@ export function ListsSection() {
   const { items, send } = useLists(session?.token);
   const [failed, setFailed] = useState(false);
 
-  async function run(change: ListChange) {
-    setFailed(!(await send(change)));
+  /** Devolve se o servidor confirmou; o campo de texto só é limpo nesse caso. */
+  async function run(change: ListChange): Promise<boolean> {
+    const ok = await send(change);
+    setFailed(!ok);
+    return ok;
   }
 
   return (
@@ -45,7 +48,7 @@ function ListCard({
 }: {
   list: ListName;
   items: ListsState;
-  onChange: (change: ListChange) => Promise<void>;
+  onChange: (change: ListChange) => Promise<boolean>;
 }) {
   const { tokens } = useTheme();
   const styles = useMemo(() => makeStyles(tokens), [tokens]);
@@ -57,8 +60,11 @@ function ListCard({
     if (trimmed === '') {
       return;
     }
-    await onChange({ id: newId(), list, text: trimmed });
-    setText('');
+    // Se o envio falhar, o texto fica no campo para tentar de novo sem digitar outra vez.
+    const ok = await onChange({ id: newId(), list, text: trimmed });
+    if (ok) {
+      setText('');
+    }
   }
 
   return (

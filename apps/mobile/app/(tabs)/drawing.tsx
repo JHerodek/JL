@@ -218,7 +218,10 @@ export default function DrawingScreen() {
           </Canvas>
         ) : null}
         {strokes.length === 0 && !live ? (
-          <Text style={styles.hint}>{strings.drawingScreen.hint}</Text>
+          // Decorativo: sem pointerEvents, o toque cai no texto e o traço começa deslocado.
+          <Text style={styles.hint} pointerEvents="none">
+            {strings.drawingScreen.hint}
+          </Text>
         ) : null}
       </View>
     </View>

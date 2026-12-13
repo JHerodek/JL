@@ -154,6 +154,42 @@ describe('mensagens', () => {
     expect(after.map((m) => m.id)).toEqual([ids3[1], ids3[2]]);
   });
 
+  it('pagina para trás com "before": 120 mensagens em três páginas, sem repetir, em ordem', () => {
+    for (let index = 0; index < 120; index += 1) {
+      sendMessage(
+        db,
+        { id: randomUUID(), text: `m${index}`, coupleId: ids.coupleId, senderId: ids.anaId },
+        clock,
+      );
+    }
+
+    const newest = listMessages(db, { coupleId: ids.coupleId, limit: 50 });
+    expect(newest[0]?.text).toBe('m70');
+    expect(newest.at(-1)?.text).toBe('m119');
+
+    const middle = listMessages(db, {
+      coupleId: ids.coupleId,
+      before: newest[0]?.id,
+      limit: 50,
+    });
+    expect(middle[0]?.text).toBe('m20');
+    expect(middle.at(-1)?.text).toBe('m69');
+
+    const oldest = listMessages(db, { coupleId: ids.coupleId, before: middle[0]?.id, limit: 50 });
+    expect(oldest.map((m) => m.text)).toEqual(Array.from({ length: 20 }, (_, i) => `m${i}`));
+
+    const all = [...oldest, ...middle, ...newest].map((m) => m.id);
+    expect(new Set(all).size).toBe(120);
+  });
+
+  it('recusa cursor "before" que não existe neste casal', () => {
+    const error = errorOf(() =>
+      listMessages(db, { coupleId: ids.coupleId, before: randomUUID(), limit: 10 }),
+    );
+    expect(error.statusCode).toBe(400);
+    expect(error.code).toBe('INVALID_CURSOR');
+  });
+
   it('recusa cursor "after" que não existe neste casal', () => {
     const error = errorOf(() =>
       listMessages(db, { coupleId: ids.coupleId, after: randomUUID(), limit: 10 }),
