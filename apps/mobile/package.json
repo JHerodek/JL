@@ -2,7 +2,7 @@
   "name": "@lj/mobile",
   "version": "0.1.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "description": "App Android do LJ (Expo, Expo Router). Distribuído por APK, sem loja.",
   "scripts": {
     "start": "expo start",
@@ -34,6 +34,7 @@
     "expo-video": "~58.0.14",
     "react": "^19.3.1",
     "react-native": "0.88.2",
+    "react-native-android-widget": "0.26.1",
     "react-native-libsodium": "~1.7.0",
     "react-native-qrcode-svg": "^6.3.59",
     "react-native-safe-area-context": "~5.11.1",
