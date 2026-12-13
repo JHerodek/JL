@@ -128,7 +128,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: guarde o token junto do socket; se o token da sessão for diferente, desconecte o socket antigo e crie outro. Ao sair da sessão, desconecte.
   - Teste: com `openRealtime` falso, trocar o token cria um socket novo e desconecta o antigo.
 
-- [ ] **C-T17** — Chat: não perder o texto digitado (P2, depende de: nenhuma)
+- [x] **C-T17** — Chat: não perder o texto digitado (P2, depende de: nenhuma)
   - Problema: o rascunho é limpo antes do envio. Se o `controller` ainda é `null` (`apps/mobile/src/chat/use-chat.ts`) ou o texto passa de 2000 caracteres (o servidor recusa com `VALIDATION_ERROR`), o texto se perde.
   - Correção: só limpe o rascunho depois que a mensagem entrar na fila; com `controller` nulo, não limpe. No `TextInput`, `maxLength` com o limite do esquema de `packages/shared` (não repita o número 2000 no app).
   - Teste: enviar com `controller` nulo mantém o texto; o `TextInput` tem `maxLength` igual ao limite do esquema.
