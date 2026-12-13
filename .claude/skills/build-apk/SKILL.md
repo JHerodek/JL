@@ -22,7 +22,14 @@ cd android
 ./gradlew assembleRelease
 ```
 
-- A assinatura usa a keystore e as senhas vindas de variáveis de ambiente (nomes no `.env.example`), configuradas no `build.gradle` por config plugin, nunca com valores fixos no código.
+- A assinatura vem do config plugin `apps/mobile/plugins/with-release-signing.ts`: o `build.gradle` gerado lê `LJ_ANDROID_KEYSTORE_PATH`, `LJ_ANDROID_KEYSTORE_PASSWORD`, `LJ_ANDROID_KEY_ALIAS` e `LJ_ANDROID_KEY_PASSWORD` do ambiente na hora do build, sem valores fixos em arquivo. Sem elas (ou com a keystore inexistente), qualquer tarefa release falha; o build de debug continua normal.
+- Primeira vez, sem keystore: gere uma só vez, fora do repositório, e guarde a keystore e as senhas em backup (perder a keystore obriga a reinstalar o app nos dois celulares):
+
+  ```bash
+  keytool -genkeypair -v -storetype PKCS12 -keystore ~/lj-release.keystore -alias lj -keyalg RSA -keysize 2048 -validity 10000
+  ```
+
+  Depois exporte `LJ_ANDROID_KEYSTORE_PATH="$HOME/lj-release.keystore"`, `LJ_ANDROID_KEY_ALIAS=lj` e as duas senhas (em PKCS12 a senha da chave é a mesma da keystore).
 - O APK sai em `apps/mobile/android/app/build/outputs/apk/release/app-release.apk`.
 
 ## Instalação
