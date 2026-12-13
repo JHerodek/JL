@@ -135,7 +135,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/media/`, tela de chat.
   - Aceite: teste da fila de upload; checklist: enviar foto da câmera e da galeria.
 
-- [ ] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05)
+- [x] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05)
   - Arquivos: `apps/mobile/src/media/audio*`.
   - Aceite: teste do estado do gravador e do player (com mocks); checklist: gravar, enviar e ouvir.
 

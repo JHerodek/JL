@@ -196,7 +196,7 @@ describe('mensagem com mídia', () => {
       clock,
     );
 
-    expect(message).toMatchObject({ text: 'Olha', mediaId });
+    expect(message).toMatchObject({ text: 'Olha', mediaId, mediaKind: 'image' });
   });
 
   it('grava foto sem legenda com texto vazio', () => {

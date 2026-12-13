@@ -14,12 +14,14 @@ import {
 import { API_URL } from '../../src/config';
 import { useChat } from '../../src/chat/use-chat';
 import { useSession } from '../../src/auth/session';
+import { AudioMessage } from '../../src/media/AudioMessage';
 import { mediaUrl } from '../../src/media/upload';
 import { pickPhotoFromLibrary, takePhoto, type PickResult } from '../../src/media/picker';
+import { useVoiceRecorder } from '../../src/media/use-voice-recorder';
 import { strings } from '../../src/strings';
 import type { ConnectionStatus } from '../../src/chat/chat-controller';
 
-interface ImageSource {
+interface MediaSource {
   uri: string;
   headers?: Record<string, string>;
 }
@@ -30,13 +32,14 @@ interface Row {
   mine: boolean;
   pending: boolean;
   readAt: string | null;
-  image?: ImageSource;
+  media?: { kind: 'image' | 'audio'; source: MediaSource };
 }
 
-/** Tela de mensagens: texto e fotos, histórico, fila offline e estado da conexão. */
+/** Tela de mensagens: texto, fotos e áudios, histórico, fila offline e estado da conexão. */
 export default function ChatScreen() {
   const { session, signOut } = useSession();
-  const { state, send, sendPhoto } = useChat();
+  const { state, send, sendMedia } = useChat();
+  const recorder = useVoiceRecorder();
   const [draft, setDraft] = useState('');
   const [pickerNotice, setPickerNotice] = useState<string | undefined>(undefined);
   const listRef = useRef<FlatList<Row>>(null);
@@ -45,23 +48,40 @@ export default function ChatScreen() {
   const authHeaders = { authorization: `Bearer ${token}` };
 
   const rows: Row[] = [
-    ...state.messages.map((m) => ({
-      key: m.id,
-      text: m.text,
-      mine: m.senderId === session?.userId,
-      pending: false,
-      readAt: m.readAt,
-      ...(m.mediaId
-        ? { image: { uri: mediaUrl(API_URL(), m.mediaId), headers: authHeaders } }
-        : {}),
-    })),
+    ...state.messages.map((m) => {
+      const kind = m.mediaKind === 'image' || m.mediaKind === 'audio' ? m.mediaKind : undefined;
+      return {
+        key: m.id,
+        text: m.text,
+        mine: m.senderId === session?.userId,
+        pending: false,
+        readAt: m.readAt,
+        ...(m.mediaId && kind
+          ? {
+              media: {
+                kind,
+                source: { uri: mediaUrl(API_URL(), m.mediaId), headers: authHeaders },
+              },
+            }
+          : {}),
+      };
+    }),
     ...state.pending.map((item) => ({
       key: item.id,
       text: item.text,
       mine: true,
       pending: true,
       readAt: null,
-      ...(item.media ? { image: { uri: item.media.uri } } : {}),
+      ...(item.media
+        ? {
+            media: {
+              kind: item.media.mimeType.startsWith('audio/')
+                ? ('audio' as const)
+                : ('image' as const),
+              source: { uri: item.media.uri },
+            },
+          }
+        : {}),
     })),
   ];
 
@@ -78,11 +98,13 @@ export default function ChatScreen() {
   async function handlePick(pick: () => Promise<PickResult>) {
     const result = await pick();
     switch (result.kind) {
-      case 'picked':
+      case 'picked': {
         setPickerNotice(undefined);
-        await sendPhoto(result.media, draft);
+        const caption = draft;
         setDraft('');
+        await sendMedia(result.media, caption);
         return;
+      }
       case 'denied':
         setPickerNotice(strings.chat.cameraDenied);
         return;
@@ -94,6 +116,22 @@ export default function ChatScreen() {
     }
   }
 
+  async function handleRecordToggle() {
+    if (recorder.state.phase === 'recording') {
+      const media = await recorder.stop();
+      if (media) {
+        setPickerNotice(undefined);
+        const caption = draft;
+        setDraft('');
+        await sendMedia(media, caption);
+      }
+      return;
+    }
+    const started = await recorder.start();
+    setPickerNotice(started === 'denied' ? strings.chat.micDenied : undefined);
+  }
+
+  const isRecording = recorder.state.phase === 'recording';
   const notice = pickerNotice ?? state.notice;
   const canSend = draft.trim() !== '';
 
@@ -119,14 +157,15 @@ export default function ChatScreen() {
         ListEmptyComponent={<Text style={styles.empty}>{strings.chat.empty}</Text>}
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
-            {item.image ? (
+            {item.media?.kind === 'image' ? (
               <Image
                 accessibilityLabel={strings.chat.photoLabel}
-                source={item.image}
+                source={item.media.source}
                 style={styles.photo}
                 resizeMode="cover"
               />
             ) : null}
+            {item.media?.kind === 'audio' ? <AudioMessage source={item.media.source} /> : null}
             {item.text !== '' ? <Text style={styles.bubbleText}>{item.text}</Text> : null}
             {item.pending ? <Text style={styles.meta}>{strings.chat.sending}</Text> : null}
             {item.mine && !item.pending && item.readAt ? (
@@ -150,6 +189,15 @@ export default function ChatScreen() {
           onPress={() => void handlePick(takePhoto)}
         >
           <Text style={styles.attachText}>{strings.chat.attachCamera}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={[styles.attach, isRecording && styles.attachActive]}
+          onPress={() => void handleRecordToggle()}
+        >
+          <Text style={styles.attachText}>
+            {isRecording ? strings.chat.stopAudio : strings.chat.attachAudio}
+          </Text>
         </Pressable>
       </View>
 
@@ -205,7 +253,7 @@ const styles = StyleSheet.create({
   photo: { width: 220, height: 220, borderRadius: 8, backgroundColor: '#E0E0E4' },
   bubbleText: { fontSize: 16, color: '#1F1F1F' },
   meta: { fontSize: 12, color: '#4A4A4F' },
-  attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+  attachRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, flexWrap: 'wrap' },
   attach: {
     borderWidth: 1,
     borderColor: '#D0D0D4',
@@ -213,6 +261,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
+  attachActive: { borderColor: '#B3261E' },
   attachText: { color: '#1F1F1F' },
   composer: { flexDirection: 'row', gap: 8, padding: 12, alignItems: 'flex-end' },
   input: {

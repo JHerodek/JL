@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { mediaKindSchema } from './media.js';
+
 /** Limite de texto por mensagem. */
 export const MESSAGE_TEXT_MAX_LENGTH = 2000;
 
@@ -10,8 +12,10 @@ export const messageSchema = z.object({
   text: z.string(),
   createdAt: z.iso.datetime(),
   readAt: z.iso.datetime().nullable(),
-  /** Foto (ou outra mídia) anexada à mensagem; null quando é só texto. */
+  /** Mídia anexada à mensagem (foto, áudio); null quando é só texto. */
   mediaId: z.uuid().nullable(),
+  /** Tipo da mídia anexada, para o app saber se mostra foto ou toca áudio. */
+  mediaKind: mediaKindSchema.nullable(),
 });
 
 /**

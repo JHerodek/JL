@@ -40,6 +40,12 @@ export const strings = {
     photoLabel: 'Foto enviada no chat',
     photoUnsupported: 'Esse formato de foto não é aceito. Escolha uma foto JPG, PNG ou WebP.',
     cameraDenied: 'Permita o uso da câmera para tirar fotos.',
+    attachAudio: 'Gravar áudio',
+    stopAudio: 'Parar e enviar',
+    micDenied: 'Permita o uso do microfone para gravar áudio.',
+    playAudio: 'Tocar',
+    pauseAudio: 'Pausar',
+    audioLabel: 'Áudio',
   },
   errors: {
     generic: 'Algo deu errado. Tente de novo.',
