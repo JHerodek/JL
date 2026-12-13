@@ -55,7 +55,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     logStream,
     drawingPushDelayMs,
   } = options;
-  const app = Fastify({ logger: logger ? loggerOptions(logStream) : false });
+  // Atrás do Caddy: só a rede interna do Compose (172.16.0.0/12) é confiável para X-Forwarded-For.
+  // Assim request.ip é o último IP não confiável da cadeia, o que o Caddy acrescentou. Com `true`,
+  // o cliente poderia forjar o primeiro item e escapar do limite de pareamento. A porta 3000 só é
+  // exposta dentro do Compose (deploy/docker-compose.yml usa `expose`).
+  const app = Fastify({
+    logger: logger ? loggerOptions(logStream) : false,
+    trustProxy: ['172.16.0.0/12'],
+  });
 
   // Limite só nas rotas que pedirem (config.rateLimit), não globalmente.
   await app.register(rateLimit, { global: false });

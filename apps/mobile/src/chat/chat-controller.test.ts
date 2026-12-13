@@ -11,6 +11,7 @@ const PARTNER = 'user-joao';
 const T0 = '2026-12-12T12:00:00.000Z';
 const M1 = randomUUID();
 const M2 = randomUUID();
+const M3 = randomUUID();
 const M9 = randomUUID();
 
 function message(
@@ -101,6 +102,8 @@ function setup(options: { history?: Message[]; connected?: boolean } = {}) {
     newId: () => randomUUID(),
     now: () => T0,
     send: (item) => sendOverSocket(realtime, item),
+    // Sem temporizador real: as novas tentativas dos testes não ficam vivas depois do teste.
+    schedule: () => () => undefined,
   });
 
   const controller = new ChatController({ userId: ME, socket: realtime, outbox, listMessages });
@@ -142,7 +145,8 @@ describe('ChatController', () => {
 
     await controller.send('enquanto estava fora');
     expect(controller.getState().pending.map((i) => i.text)).toEqual(['enquanto estava fora']);
-    expect(socket.emitWithAck).not.toHaveBeenCalled();
+    // Nenhuma mensagem vai ao socket enquanto está fora (a leitura pode ir: o socket guarda e envia).
+    expect(socket.emitWithAck.mock.calls.filter(([event]) => event === 'message:new')).toEqual([]);
 
     // Reconecta: o servidor recebeu uma mensagem do parceiro nesse meio tempo.
     socket.connected = true;
@@ -185,6 +189,37 @@ describe('ChatController', () => {
 
     const readCalls = socket.emitWithAck.mock.calls.filter(([event]) => event === 'message:read');
     expect(readCalls).toEqual([['message:read', { messageId: M1 }]]);
+  });
+
+  it('mensagem do parceiro carregada no histórico e ainda não lida é marcada como lida', async () => {
+    const history = [
+      message(M1, PARTNER, 'não lida'),
+      message(M2, ME, 'minha'),
+      message(M3, PARTNER, 'já lida', T0),
+    ];
+    const { controller, socket } = setup({ history, connected: true });
+
+    await controller.start();
+    await flush();
+
+    const readCalls = socket.emitWithAck.mock.calls.filter(([event]) => event === 'message:read');
+    expect(readCalls).toEqual([['message:read', { messageId: M1 }]]);
+  });
+
+  it('mensagens do parceiro que chegam na sincronização depois da queda são marcadas como lidas', async () => {
+    const history = [message(M1, ME, 'minha')];
+    const { controller, socket } = setup({ history, connected: true });
+    await controller.start();
+    await flush();
+
+    // Durante a queda: uma do parceiro sem leitura e uma já lida.
+    history.push(message(M2, PARTNER, 'voltei'), message(M3, PARTNER, 'já lida', T0));
+    socket.emit('connect');
+    await flush();
+    await flush();
+
+    const readCalls = socket.emitWithAck.mock.calls.filter(([event]) => event === 'message:read');
+    expect(readCalls).toEqual([['message:read', { messageId: M2 }]]);
   });
 
   it('atualiza o horário de leitura quando o parceiro lê', async () => {

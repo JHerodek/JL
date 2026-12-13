@@ -25,6 +25,9 @@ import { useSession } from '../auth/session';
 import { createVaultCipher, type SodiumCore } from '../crypto/cipher';
 import { expoSecretStore } from '../crypto/expo-secret-store';
 import { createVaultKeyStore } from '../crypto/key-store';
+import { KeyQrCode } from '../crypto/KeyQrCode';
+import { encodeKeyPayload } from '../crypto/key-exchange';
+import { acceptScannedVaultKey } from '../crypto/vault-key';
 import { loadSodium } from '../crypto/vault-sodium';
 import { AudioMessage } from '../media/AudioMessage';
 import { VideoMessage } from '../media/VideoMessage';
@@ -35,6 +38,7 @@ import { openRealtime, type RealtimeSocket } from '../chat/realtime';
 import { newId } from '../lib/uuid';
 import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
+import { fetchVaultPages } from './vault-sync';
 import { devicePrivateFileSink } from './private-files.device';
 import { sendQueuedEnvelope } from './vault-send';
 import { createVaultQueueStorage } from './vault-queue.storage';
@@ -44,7 +48,9 @@ import { sealAttachment } from './vault-attachments';
 import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
 import type { VaultPayload } from './vault-payload';
 import { holdAutoLock } from './auto-lock-guard';
+import { startAudioRecording } from './audio-start';
 import { devicePhotoSource } from './photo-source.device';
+import { NoKeyPanel } from './NoKeyPanel';
 import { shouldCover } from './privacy-cover';
 
 interface VaultItem {
@@ -95,9 +101,12 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const socketRef = useRef<RealtimeSocket | null>(null);
   const queueRef = useRef<VaultQueue | null>(null);
+  /** Última mensagem vinda da API. Só as páginas da API avançam o cursor; o tempo real não. */
+  const cursorRef = useRef<string | undefined>(undefined);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
   const [covered, setCovered] = useState(false);
+  const [showKey, setShowKey] = useState(false);
 
   // Fora do primeiro plano a tela vira só o fundo (privacy-cover.ts).
   useEffect(() => {
@@ -148,6 +157,19 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       };
     };
 
+    cursorRef.current = undefined;
+    const syncVault = () =>
+      fetchVaultPages(
+        { after: cursorRef.current },
+        (query) => listVaultMessages(apiOptions, query),
+        (page) => {
+          const opened = page.map(toItem).filter((item): item is VaultItem => item !== undefined);
+          setItems((current) => mergeItems(current, opened));
+        },
+      ).then((last) => {
+        cursorRef.current = last;
+      });
+
     const socket = openRealtime(baseUrl, token);
     socketRef.current = socket;
     socket.on(SOCKET_EVENTS.vaultNew, (raw?: unknown) => {
@@ -163,16 +185,15 @@ function VaultContent({ onLock }: { onLock: () => void }) {
       send: (queued) => sendQueuedEnvelope(socketRef.current, queued),
     });
     queueRef.current = queue;
-    socket.on('connect', () => void flushQueue());
+    // Ao (re)conectar: primeiro busca o que chegou na queda, depois envia a fila.
+    socket.on('connect', () => {
+      void syncVault()
+        .catch(() => setNotice(strings.vault.loadFailed))
+        .then(() => flushQueue());
+    });
     void queue.load().then(() => flushQueue());
 
-    listVaultMessages(apiOptions).then(
-      (messages) => {
-        const opened = messages.map(toItem).filter((item): item is VaultItem => item !== undefined);
-        setItems((current) => mergeItems(current, opened));
-      },
-      () => setNotice(strings.vault.loadFailed),
-    );
+    void syncVault().catch(() => setNotice(strings.vault.loadFailed));
 
     return () => {
       socket.disconnect();
@@ -251,7 +272,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
 
   async function toggleAudio() {
     if (recorder.state.phase !== 'recording') {
-      const started = await recorder.start();
+      const started = await startAudioRecording(recorder);
       if (started === 'denied') {
         setNotice(strings.vault.micDenied);
       }
@@ -339,15 +360,21 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     setNotice(queue.pending().length > 0 ? strings.vault.queued : null);
   }
 
+  /** Leitura da chave do outro celular, na área sem chave: grava e carrega a chave na tela. */
+  async function handleScannedKey(text: string): Promise<boolean> {
+    if (!sodium) {
+      return false;
+    }
+    const accepted = await acceptScannedVaultKey(expoSecretStore, sodium, text);
+    if (accepted) {
+      const stored = await createVaultKeyStore(expoSecretStore, sodium).load();
+      setKey(stored ?? null);
+    }
+    return accepted;
+  }
+
   if (key === null) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.notice}>{strings.vault.noKey}</Text>
-        <Pressable accessibilityRole="button" onPress={onLock} style={styles.attach}>
-          <Text style={styles.button}>{strings.vault.lock}</Text>
-        </Pressable>
-      </View>
-    );
+    return <NoKeyPanel onScan={handleScannedKey} onLock={onLock} />;
   }
 
   const recording = recorder.state.phase === 'recording';
@@ -359,10 +386,23 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        {sodium && key ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowKey((current) => !current)}
+            style={styles.attach}
+          >
+            <Text style={styles.button}>
+              {showKey ? strings.vault.hideKey : strings.vault.showKey}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" onPress={onLock}>
           <Text style={styles.button}>{strings.vault.lock}</Text>
         </Pressable>
       </View>
+
+      {showKey && sodium && key ? <KeyQrCode value={encodeKeyPayload(sodium, key)} /> : null}
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 

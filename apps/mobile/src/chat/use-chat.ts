@@ -4,6 +4,7 @@ import { createApiClient } from '../api/client';
 import { createEndpoints } from '../api/endpoints';
 import { API_URL } from '../config';
 import { useSession } from '../auth/session';
+import { localFileExists } from '../media/local-file';
 import { uploadMedia } from '../media/upload';
 import { Outbox, type LocalMedia } from '../outbox/outbox';
 import { createOutboxStorage } from '../outbox/storage';
@@ -15,7 +16,8 @@ const EMPTY_STATE: ChatState = { messages: [], pending: [], status: 'connecting'
 
 export interface ChatHandle {
   state: ChatState;
-  send(text: string): Promise<void>;
+  /** `true` quando a mensagem entrou na fila; `false` se o chat ainda não está pronto. */
+  send(text: string): Promise<boolean>;
   sendMedia(media: LocalMedia, caption?: string): Promise<void>;
 }
 
@@ -39,7 +41,12 @@ export function useChat(): ChatHandle {
     const outbox = new Outbox({
       store: createOutboxStorage(userId),
       send: (item) =>
-        sendOverSocket(socket, item, (media) => uploadMedia({ baseUrl, token, media })),
+        sendOverSocket(
+          socket,
+          item,
+          (media) => uploadMedia({ baseUrl, token, media }),
+          localFileExists,
+        ),
       newId,
     });
     const next = new ChatController({
@@ -66,7 +73,11 @@ export function useChat(): ChatHandle {
   return {
     state,
     send: async (text: string) => {
-      await controller?.send(text);
+      if (!controller) {
+        return false;
+      }
+      await controller.send(text);
+      return true;
     },
     sendMedia: async (media: LocalMedia, caption?: string) => {
       await controller?.sendMedia(media, caption);

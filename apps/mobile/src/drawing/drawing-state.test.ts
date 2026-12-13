@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { DrawingStroke } from '@lj/shared';
 
-import { mergeStrokes, readDrawingState } from './drawing-state';
+import { applyServerState, mergeStrokes, readDrawingState } from './drawing-state';
 
 const stroke = (id = randomUUID()): DrawingStroke => ({
   id,
@@ -25,5 +25,19 @@ describe('estado do desenho no app', () => {
     expect(readDrawingState({ strokes: [a] })).toEqual([a]);
     expect(readDrawingState({ strokes: [{ ...a, points: [{ x: 9, y: 0 }] }] })).toBeUndefined();
     expect(readDrawingState('lixo')).toBeUndefined();
+  });
+
+  it('o estado do servidor substitui o da tela: traço apagado pelo parceiro offline some', () => {
+    const a = stroke();
+    const b = stroke();
+
+    expect(applyServerState([a, b], { strokes: [] })).toEqual([]);
+    expect(applyServerState([a], { strokes: [b] })).toEqual([b]);
+  });
+
+  it('estado fora do formato mantém o que já está na tela', () => {
+    const current = [stroke()];
+
+    expect(applyServerState(current, 'lixo')).toBe(current);
   });
 });

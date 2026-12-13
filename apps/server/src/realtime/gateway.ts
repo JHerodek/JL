@@ -6,6 +6,7 @@ import {
   SOCKET_EVENTS,
   clearDrawingPayloadSchema,
   listChangeSchema,
+  locationPausePayloadSchema,
   locationUpdatePayloadSchema,
   moodUpdatePayloadSchema,
   markMessageReadPayloadSchema,
@@ -22,10 +23,16 @@ import { markMessageRead, sendMessage, type MessageOptions } from '../messages/m
 import { notifyPartner, notifyPartnerSilently, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
-import { listLocations, saveLocation } from '../location/location.js';
+import { clearLocation, listLocations, saveLocation } from '../location/location.js';
 import { applyListChange, listItems } from '../lists/lists.js';
 import { listMoods, saveMood } from '../mood/mood.js';
-import { activeAlertsOfPartner, resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
+import {
+  activeAlertOf,
+  activeAlertsOfPartner,
+  resolveSos,
+  triggerSos,
+  updateSosLocation,
+} from '../sos/sos.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -147,6 +154,23 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
       );
     });
 
+    socket.on(SOCKET_EVENTS.locationPause, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        locationPausePayloadSchema,
+        payload,
+        (_data, auth) => {
+          clearLocation(db, { userId: auth.userId });
+          socket
+            .to(coupleRoom(auth.coupleId))
+            .emit(SOCKET_EVENTS.locationPaused, { userId: auth.userId });
+          return { paused: true };
+        },
+        logError,
+      );
+    });
+
     socket.on(SOCKET_EVENTS.sosTrigger, (payload: unknown, ack?: unknown) => {
       handle(
         socket,
@@ -216,13 +240,16 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
         payload,
         (_data, auth) => {
           const result = resolveSos(db, { userId: auth.userId, now: options.now() });
+          // Só repassa ao parceiro quando este pedido encerrou o alerta. Repetido ou sem alerta: confirma.
           if (result?.changed) {
             socket
               .to(coupleRoom(auth.coupleId))
               .except(userRoom(auth.userId))
               .emit(SOCKET_EVENTS.sosResolve, result.alert);
           }
-          return { resolved: result?.changed ?? false };
+          // Confirmado quando, depois da chamada, a pessoa não tem alerta ativo. Assim, reenvio
+          // depois de um ack perdido não parece falha.
+          return { resolved: activeAlertOf(db, auth.userId) === undefined };
         },
         logError,
       );

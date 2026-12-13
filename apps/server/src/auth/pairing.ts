@@ -12,13 +12,34 @@ export const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
 /** Um casal tem exatamente duas pessoas. */
 const MAX_USERS_PER_COUPLE = 2;
 
+/**
+ * Tabelas com `couple_id`, na ordem em que podem ser apagadas. `messages` vem antes de `media`
+ * porque aponta para ela; tudo vem antes de `users` e `couples`.
+ */
+const COUPLE_SCOPED_TABLES = [
+  'messages',
+  'vault_messages',
+  'media',
+  'vault_media',
+  'drawing_strokes',
+  'locations',
+  'sos_alerts',
+  'couple_start_dates',
+  'special_dates',
+  'list_items',
+  'appointments',
+  'moods',
+  'pairing_codes',
+] as const;
+
 export interface PairingOptions {
   now: () => Date;
 }
 
 /**
  * Primeiro aparelho: cria o casal, a pessoa, o aparelho e o token, e gera o código
- * para o segundo aparelho. Recusado se já existir casal (não há cadastro público).
+ * para o segundo aparelho. Recusado se já existir casal (não há cadastro público), exceto
+ * quando o casal existente é um pareamento que não terminou (ver `findAbandonedCouple`).
  */
 export function startPairing(
   db: Database,
@@ -30,7 +51,11 @@ export function startPairing(
   return db.transaction((): StartPairingResponse => {
     const existing = db.prepare('SELECT COUNT(*) AS total FROM couples').get() as { total: number };
     if (existing.total > 0) {
-      throw new AppError(409, 'COUPLE_ALREADY_EXISTS', 'Este servidor já tem um casal pareado.');
+      const abandoned = findAbandonedCouple(db, createdAt);
+      if (abandoned === undefined) {
+        throw new AppError(409, 'COUPLE_ALREADY_EXISTS', 'Este servidor já tem um casal pareado.');
+      }
+      deleteCouple(db, abandoned);
     }
 
     const coupleId = randomUUID();
@@ -92,6 +117,47 @@ export function joinPairing(
 
     return { token };
   })();
+}
+
+/**
+ * Pareamento que não terminou: o único casal tem só uma pessoa e nenhum código válido
+ * (código expirado ou resposta do `/pairing/start` perdida). Só nesse caso o casal pode ser refeito.
+ */
+function findAbandonedCouple(db: Database, at: Date): string | undefined {
+  const couples = db.prepare('SELECT id FROM couples').all() as { id: string }[];
+  const couple = couples.length === 1 ? couples[0] : undefined;
+  if (couple === undefined) {
+    return undefined;
+  }
+  const coupleId = couple.id;
+
+  const members = db
+    .prepare('SELECT COUNT(*) AS total FROM users WHERE couple_id = ?')
+    .get(coupleId) as { total: number };
+  if (members.total !== 1) {
+    return undefined;
+  }
+
+  const validCodes = db
+    .prepare(
+      'SELECT COUNT(*) AS total FROM pairing_codes WHERE couple_id = ? AND used_at IS NULL AND expires_at > ?',
+    )
+    .get(coupleId, at.toISOString()) as { total: number };
+  return validCodes.total === 0 ? coupleId : undefined;
+}
+
+/** Apaga o casal e tudo que referencia suas pessoas, aparelhos e tokens. Filhos antes de pais. */
+function deleteCouple(db: Database, coupleId: string): void {
+  const userIds = 'SELECT id FROM users WHERE couple_id = ?';
+  const deviceIds = `SELECT id FROM devices WHERE user_id IN (${userIds})`;
+  db.prepare(`DELETE FROM push_tokens WHERE device_id IN (${deviceIds})`).run(coupleId);
+  db.prepare(`DELETE FROM tokens WHERE device_id IN (${deviceIds})`).run(coupleId);
+  db.prepare(`DELETE FROM devices WHERE user_id IN (${userIds})`).run(coupleId);
+  for (const table of COUPLE_SCOPED_TABLES) {
+    db.prepare(`DELETE FROM ${table} WHERE couple_id = ?`).run(coupleId);
+  }
+  db.prepare('DELETE FROM users WHERE couple_id = ?').run(coupleId);
+  db.prepare('DELETE FROM couples WHERE id = ?').run(coupleId);
 }
 
 function insertPerson(

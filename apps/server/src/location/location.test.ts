@@ -136,4 +136,56 @@ describe('localização no servidor', () => {
     expect(extra.error.code).toBe('VALIDATION_ERROR');
     expect(listLocations(db, { coupleId })).toEqual([]);
   });
+
+  it('pausar apaga a última posição da pessoa e avisa o parceiro, sem coordenadas', async () => {
+    const ana = client(couple.ana.token);
+    const joao = client(couple.joao.token);
+    await Promise.all([opened(ana), opened(joao)]);
+    await ana.emitWithAck(SOCKET_EVENTS.locationUpdate, fix(-23.55));
+    const anaId = (db.prepare("SELECT id FROM users WHERE name = 'Ana'").get() as { id: string })
+      .id;
+
+    const paused = nextEvent<{ userId: string }>(joao, SOCKET_EVENTS.locationPaused);
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.locationPause, {});
+
+    expect(ack).toEqual({ data: { paused: true } });
+    expect(await paused).toEqual({ userId: anaId });
+    expect(listLocations(db, { coupleId })).toEqual([]);
+  });
+
+  it('quem conecta depois da pausa não recebe a posição pausada', async () => {
+    const ana = client(couple.ana.token);
+    await opened(ana);
+    await ana.emitWithAck(SOCKET_EVENTS.locationUpdate, fix(-23.55));
+    await ana.emitWithAck(SOCKET_EVENTS.locationPause, {});
+
+    const joao = client(couple.joao.token);
+    const state = nextEvent<{ locations: LocationEntry[] }>(joao, SOCKET_EVENTS.locationState);
+    await opened(joao);
+
+    expect((await state).locations).toEqual([]);
+  });
+
+  it('depois de pausar, um envio novo volta a gravar a posição', async () => {
+    const ana = client(couple.ana.token);
+    await opened(ana);
+    await ana.emitWithAck(SOCKET_EVENTS.locationUpdate, fix(-23.55));
+    await ana.emitWithAck(SOCKET_EVENTS.locationPause, {});
+
+    await ana.emitWithAck(SOCKET_EVENTS.locationUpdate, fix(-23.56, '2026-12-13T10:20:00.000Z'));
+
+    expect(listLocations(db, { coupleId })).toHaveLength(1);
+    expect(listLocations(db, { coupleId })[0]?.latitude).toBe(-23.56);
+  });
+
+  it('o pedido de pausa não aceita campo extra', async () => {
+    const ana = client(couple.ana.token);
+    await opened(ana);
+
+    const ack = (await ana.emitWithAck(SOCKET_EVENTS.locationPause, { latitude: -23.55 })) as {
+      error: { code: string };
+    };
+
+    expect(ack.error.code).toBe('VALIDATION_ERROR');
+  });
 });

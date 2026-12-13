@@ -43,6 +43,11 @@ export function saveLocation(
   };
 }
 
+/** Apaga a última posição da pessoa (ao pausar). Nada fica guardado enquanto estiver pausada. */
+export function clearLocation(db: Database, input: { userId: string }): void {
+  db.prepare('DELETE FROM locations WHERE user_id = ?').run(input.userId);
+}
+
 /** Última posição de cada pessoa do casal. */
 export function listLocations(db: Database, input: { coupleId: string }): LocationEntry[] {
   const rows = db

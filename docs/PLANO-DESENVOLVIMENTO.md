@@ -321,6 +321,11 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F5-T06 | A F5-T06 fecha agora, com a tela cheia nativa com o app fechado como checklist no aparelho? | Sim, marcada como concluída: o critério de código é coberto pelos testes; a tela cheia com app fechado é checada no aparelho |
 | 2026-12-13 | FV-T02 | Remover `components/Header.tsx`, sem nenhum uso? | Remover |
 | 2026-12-13 | FV-T04 | Remover a tabela `app_meta`, sem uso no código? | Manter (custo zero; sem migração) |
+| 2026-12-13 | C-T03 | Como sair de um pareamento que não terminou (código expirado ou resposta perdida)? | `/pairing/start` recria o casal se ele tiver só 1 pessoa e nenhum código válido (Recomendado) |
+| 2026-12-13 | C-T04 | O que o servidor faz com a última posição quando a pessoa pausa? | Apaga a posição e avisa o parceiro com `location:paused` (Recomendado), sem guardar nada enquanto pausado |
+| 2026-12-13 | C-T08 | A área +18 precisa carregar mensagens antigas ao rolar para cima, além de buscar o que chegou na queda? | Só sincronizar a queda (Recomendado): busca em páginas depois do cursor, sem limite de 50 e sem mudar a API; igual ao chat, que também não rola para trás |
+| 2026-12-13 | C-T11 | Como recuperar a chave da área +18 depois do pareamento? | Na própria área, depois da biometria: sem chave, botão 'Ler chave'; com chave, botão 'Chave' mostra o QR (Recomendado), com FLAG_SECURE e a chave só no SecureStore |
+| 2026-12-13 | C-T14 | O que fazer com o alerta de SOS ao ser encerrado? | Apagar a linha ao encerrar, devolvendo o alerta montado em memória (Recomendado): nenhuma coordenada fica guardada e não precisa de migração |
 
 ## 7. Estratégia de testes
 

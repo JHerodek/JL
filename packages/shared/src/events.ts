@@ -11,6 +11,8 @@ export const SOCKET_EVENTS = {
   drawingState: 'drawing:state',
   locationUpdate: 'location:update',
   locationState: 'location:state',
+  locationPause: 'location:pause',
+  locationPaused: 'location:paused',
   sosTrigger: 'sos:trigger',
   sosLocation: 'sos:location',
   sosResolve: 'sos:resolve',

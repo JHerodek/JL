@@ -148,3 +148,48 @@ describe('sendOverSocket com foto', () => {
     expect(emitted[0]).toEqual({ id: item.id, text: 'oi', mediaId });
   });
 });
+
+describe('sendOverSocket com foto no cache', () => {
+  const media = { uri: 'file:///cache/foto.jpg', mimeType: 'image/jpeg', name: 'foto.jpg' };
+  const item = { id: 'm1', text: 'legenda', createdAt: '2026-12-12T12:00:00.000Z', media };
+
+  it('arquivo que sumiu do cache é recusado de vez, sem tentar o upload', async () => {
+    let uploads = 0;
+    const socket = fakeSocket(true, async () => {
+      throw new Error('não deveria enviar a mensagem');
+    });
+
+    const result = await sendOverSocket(
+      socket,
+      item,
+      async () => {
+        uploads += 1;
+        return { kind: 'retry' };
+      },
+      () => false,
+    );
+
+    expect(result).toEqual({ kind: 'rejected' });
+    expect(uploads).toBe(0);
+  });
+
+  it('arquivo que existe segue para o upload normalmente', async () => {
+    let uploads = 0;
+    const socket = fakeSocket(true, async () => ({
+      error: { code: 'INTERNAL_ERROR', message: 'x' },
+    }));
+
+    const result = await sendOverSocket(
+      socket,
+      item,
+      async () => {
+        uploads += 1;
+        return { kind: 'retry' };
+      },
+      () => true,
+    );
+
+    expect(uploads).toBe(1);
+    expect(result).toEqual({ kind: 'retry' });
+  });
+});
