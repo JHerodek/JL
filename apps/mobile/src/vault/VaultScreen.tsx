@@ -47,11 +47,14 @@ import { createPrivateFiles } from './private-files';
 import { sealAttachment } from './vault-attachments';
 import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
 import type { VaultPayload } from './vault-payload';
+import { createPhotoLoader, type PhotoLoader } from './photo-loader';
 import { holdAutoLock } from './auto-lock-guard';
 import { startAudioRecording } from './audio-start';
 import { devicePhotoSource } from './photo-source.device';
 import { NoKeyPanel } from './NoKeyPanel';
 import { shouldCover } from './privacy-cover';
+
+type VaultPhotoPayload = Extract<VaultPayload, { type: 'photo' }>;
 
 interface VaultItem {
   id: string;
@@ -202,26 +205,37 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     };
   }, [sodium, key, token, userId, baseUrl]);
 
-  // Abre as fotos que ainda não estão em memória, uma vez por id.
+  // Um carregador de fotos por sessão da área: cada foto baixa uma vez (ver photo-loader.ts).
+  const photoLoaderRef = useRef<PhotoLoader<VaultPhotoPayload> | null>(null);
   useEffect(() => {
     if (!sodium || !key || !token) {
       return;
     }
     const cipher = createVaultCipher(sodium);
-    for (const item of items) {
-      if (item.payload.type !== 'photo' || opened[item.id]) {
-        continue;
-      }
-      const photo = item.payload;
-      downloadVaultMedia({ baseUrl, token }, photo.mediaId)
-        .then((ciphertext) => openVaultMedia(cipher, sodium, key, photo, ciphertext))
-        .then((bytes) => {
-          const uri = photoDataUri(sodium, photo.mimeType, bytes);
-          setOpened((current) => ({ ...current, [item.id]: uri }));
-        })
-        .catch(() => setNotice(strings.vault.photoFailed));
-    }
-  }, [items, opened, sodium, key, token, baseUrl]);
+    const loader = createPhotoLoader<VaultPhotoPayload>({
+      download: (mediaId) => downloadVaultMedia({ baseUrl, token }, mediaId),
+      open: async (photo, ciphertext) =>
+        photoDataUri(
+          sodium,
+          photo.mimeType,
+          openVaultMedia(cipher, sodium, key, photo, ciphertext),
+        ),
+      onOpened: (id, uri) => setOpened((current) => ({ ...current, [id]: uri })),
+      onFailed: () => setNotice(strings.vault.photoFailed),
+    });
+    photoLoaderRef.current = loader;
+    return () => {
+      loader.dispose();
+      photoLoaderRef.current = null;
+    };
+  }, [sodium, key, token, baseUrl]);
+
+  useEffect(() => {
+    const photos = items.flatMap((item) =>
+      item.payload.type === 'photo' ? [{ id: item.id, photo: item.payload }] : [],
+    );
+    photoLoaderRef.current?.request(photos);
+  }, [items, sodium, key, token, baseUrl]);
 
   async function sendText() {
     const text = draft.trim();
