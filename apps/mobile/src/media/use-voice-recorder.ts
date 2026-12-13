@@ -21,6 +21,8 @@ export interface VoiceRecorder {
   start(): Promise<StartResult>;
   /** Para e devolve o áudio para enviar, ou undefined se a gravação foi descartada. */
   stop(): Promise<LocalMedia | undefined>;
+  /** Para a gravação sem aproveitar nada e devolve o endereço do arquivo parcial, para ser apagado. */
+  discard(): Promise<string | undefined>;
 }
 
 /** Gravação de áudio do chat, com o estado da gravação em `audio-state.ts`. */
@@ -54,5 +56,13 @@ export function useVoiceRecorder(): VoiceRecorder {
     return audioMediaFromRecording(recorder.uri);
   }, [recorder, state]);
 
-  return { state, start, stop };
+  const discard = useCallback(async (): Promise<string | undefined> => {
+    const partialUri = recorder.uri ?? undefined;
+    await recorder.stop();
+    await setAudioModeAsync({ allowsRecording: false });
+    dispatch({ type: 'stop' });
+    return partialUri;
+  }, [recorder]);
+
+  return { state, start, stop, discard };
 }
