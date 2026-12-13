@@ -113,7 +113,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
 
 ### P2
 
-- [ ] **R-T13** — Servidor: mídia da área +18 inteira na memória (P2, provável, depende de: nenhuma)
+- [x] **R-T13** — Servidor: mídia da área +18 inteira na memória (P2, provável, depende de: nenhuma)
   - Problema: o upload da área (`apps/server/src/vault/media-routes.ts`) junta o arquivo inteiro num Buffer (até cerca de 50 MB, mais a cópia da concatenação), e o download (`apps/server/src/vault/media.ts`) usa `readFileSync`. Na máquina de 1 GB, dois vídeos ao mesmo tempo podem estourar a memória.
   - Correção: no upload, grave o stream direto no arquivo final (via arquivo temporário e `rename`), contando os bytes e abortando acima do limite; no download, `createReadStream`, mantendo o suporte a `Range` se já existir. Mesmo comportamento externo: status, cabeçalhos e limites.
   - Teste: os testes atuais da mídia da área continuam passando; upload acima do limite dá o mesmo erro de hoje e não deixa arquivo parcial.
