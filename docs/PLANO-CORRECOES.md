@@ -72,7 +72,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: no `drawing:state`, substitua: `setStrokes(incoming)`. Se houver traço ainda sendo desenhado (no `StrokeBatcher`), mantenha só ele por cima. Atualize o widget com o estado novo.
   - Teste: lógica de estado: `drawing:state` sem traços depois de traços locais resulta em tela vazia.
 
-- [ ] **C-T08** — Área +18: buscar o que chegou durante a queda e paginar (P1, depende de: nenhuma)
+- [x] **C-T08** — Área +18: buscar o que chegou durante a queda e paginar (P1, depende de: nenhuma)
   - Problema: `apps/mobile/src/vault/VaultScreen.tsx` no `connect` só esvazia a fila; `listVaultMessages` (`apps/mobile/src/vault/vault-api.ts`) chama `GET /vault/messages` sem `after` e sem paginar, então só chegam as últimas 50. O servidor já aceita `after`.
   - Correção: espelhe o chat (`apps/mobile/src/chat/chat-controller.ts`, `syncAfterLast` e a paginação de `loadLatest`): no `connect`, busque com `after=<id da última mensagem>` até não vir mais nada; ao rolar para cima, carregue as anteriores. Tudo continua cifrado até a decifração no aparelho.
   - Teste: com API falsa, reconectar busca com `after` e junta sem duplicar; mais de 50 mensagens aparecem com paginação.
