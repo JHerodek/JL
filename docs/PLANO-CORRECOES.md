@@ -57,7 +57,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Teste: componente do mapa: o botão chama pausar e retomar e mostra o estado; `location:paused` remove o marcador do parceiro.
   - Checklist no aparelho: pausar, conferir que o parceiro deixa de ver a posição; retomar e conferir que ela volta; com pausa ativa, o SOS ainda envia posição.
 
-- [ ] **C-T06** — Área +18: apagar de fato o arquivo temporário sem cifra (P0, provável, depende de: nenhuma)
+- [x] **C-T06** — Área +18: apagar de fato o arquivo temporário sem cifra (P0, provável, depende de: nenhuma)
   - Problema: `apps/mobile/src/vault/photo-source.device.ts` importa `deleteAsync` de `expo-file-system` (versão 58). Desde o SDK 54 essa API antiga só existe em `expo-file-system/legacy`; no pacote principal ela falha. O erro é engolido em `apps/mobile/src/vault/photo-source.ts` com `.catch(() => undefined)`.
   - Cenário: foto, áudio ou vídeo da área ficam sem cifra no cache do app depois do envio.
   - Correção: use a API nova, como em `apps/mobile/src/vault/private-files.device.ts`: `const file = new File(uri); if (file.exists) file.delete();`. Em `photo-source.ts`, troque o `.catch(() => undefined)` por um log técnico sem a URI nem o conteúdo (ex.: `'vault temp file cleanup failed'`), sem interromper o envio.
