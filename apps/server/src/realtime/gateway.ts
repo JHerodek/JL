@@ -7,6 +7,8 @@ import { SOCKET_EVENTS, markMessageReadPayloadSchema, sendMessagePayloadSchema }
 import { authenticateToken, type AuthContext } from '../auth/auth.js';
 import { AppError } from '../auth/errors.js';
 import { markMessageRead, sendMessage, type MessageOptions } from '../messages/messages.js';
+import { notifyPartner, type PushKind } from '../push/notify.js';
+import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
   interface SocketData {
@@ -16,6 +18,8 @@ declare module 'socket.io' {
 
 export interface GatewayOptions extends MessageOptions {
   db: Database;
+  /** Avisa a outra pessoa quando chega mensagem. Opcional: sem ele, não há push. */
+  push?: PushSender;
   /** Erros inesperados vão para cá, sem conteúdo de mensagem. */
   logError?: (message: string, error: unknown) => void;
 }
@@ -73,6 +77,17 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
           );
           if (result.created) {
             socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.messageNew, result.message);
+            if (options.push) {
+              void notifyPartner({
+                db,
+                sender: options.push,
+                coupleId: auth.coupleId,
+                senderId: auth.userId,
+                senderName: auth.name,
+                kind: pushKindOf(result.message.mediaKind),
+                logError: (message) => logError(message, undefined),
+              }).catch((error: unknown) => logError('falha ao montar notificação push', error));
+            }
           }
           return result.message;
         },
@@ -103,6 +118,11 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
   });
 
   return io;
+}
+
+/** Tipo do aviso: texto quando não há mídia. */
+function pushKindOf(mediaKind: 'image' | 'audio' | 'video' | null): PushKind {
+  return mediaKind ?? 'text';
 }
 
 /**

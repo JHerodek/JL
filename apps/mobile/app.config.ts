@@ -15,6 +15,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/icon.png',
   android: {
     package: 'dev.lj.app',
+    // [PREENCHER] o usuário baixa este arquivo do projeto Firebase e o guarda fora do git.
+    googleServicesFile: './google-services.json',
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
@@ -24,6 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    'expo-notifications',
     [
       'expo-image-picker',
       {

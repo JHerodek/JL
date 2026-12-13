@@ -7,6 +7,8 @@ import { AppError } from './auth/errors.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { MEDIA_MAX_UPLOAD_BYTES } from '@lj/shared';
 import { registerMediaRoutes } from './media/routes.js';
+import type { PushSender } from './push/fcm.js';
+import { registerPushRoutes } from './push/routes.js';
 import { registerMessageRoutes } from './messages/routes.js';
 import { attachGateway } from './realtime/gateway.js';
 
@@ -19,6 +21,8 @@ export interface BuildAppOptions {
   pairingRateLimitPerMinute?: number;
   /** Pasta dos arquivos de mídia (fora de qualquer rota estática). Padrão: data/media. */
   mediaDir?: string;
+  /** Envio de push. Sem ele (desenvolvimento, testes) o servidor não avisa ninguém. */
+  push?: PushSender;
 }
 
 /** Monta a aplicação Fastify. O banco é injetado para facilitar testes. */
@@ -29,6 +33,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     now = () => new Date(),
     pairingRateLimitPerMinute = 10,
     mediaDir = 'data/media',
+    push,
   } = options;
   const app = Fastify({ logger });
 
@@ -75,10 +80,12 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerAuthRoutes(app, { db, now, pairingRateLimitPerMinute });
   registerMessageRoutes(app, db);
   registerMediaRoutes(app, { db, mediaDir, now });
+  registerPushRoutes(app, db);
 
   const io = attachGateway(app.server, {
     db,
     now,
+    ...(push ? { push } : {}),
     logError: (message, error) => app.log.error({ err: error }, message),
   });
   // io.close() fecharia o servidor HTTP que o Fastify também fecha; aqui basta

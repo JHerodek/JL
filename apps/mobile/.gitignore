@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Firebase (push): arquivo do projeto, fora do git.
+google-services.json
