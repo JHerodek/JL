@@ -168,6 +168,21 @@ export class ChatController {
     // mensagem viraria o último ponto e as mensagens do parceiro anteriores a ela se perderiam.
     await this.syncAfterLast();
     await this.flush();
+    await this.refreshLatestPage();
+  }
+
+  /**
+   * Busca de novo a última página para pegar o `readAt` das mensagens já na tela: o aviso
+   * message:read pode ter se perdido na queda, e o sincronismo só traz as mais novas.
+   * Falha aqui não mostra aviso; a próxima reconexão tenta de novo.
+   */
+  private async refreshLatestPage(): Promise<void> {
+    try {
+      const page = await this.deps.listMessages({ limit: PAGE_SIZE });
+      this.mergeServerMessages(page.messages);
+    } catch {
+      // Sem aviso: é só o estado de "lido", e a próxima reconexão busca de novo.
+    }
   }
 
   private async syncAfterLast(): Promise<void> {

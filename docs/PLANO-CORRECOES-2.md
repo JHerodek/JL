@@ -133,7 +133,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: grave `lastKey` só depois de `publish` dar certo. Em falha, log técnico sem conteúdo (combina com a C-T18; se ela já tiver sido feita, só ajuste a ordem).
   - Teste: `publish` falha uma vez; a próxima atualização com o mesmo desenho tenta publicar de novo.
 
-- [ ] **R-T17** — Chat: "Lido" desatualizado depois de reconectar (P2, confirmado, depende de: nenhuma)
+- [x] **R-T17** — Chat: "Lido" desatualizado depois de reconectar (P2, confirmado, depende de: nenhuma)
   - Problema: um `message:read` perdido durante a queda não é recuperado. `syncAfterLast` só traz mensagens mais novas, então o `readAt` das já carregadas fica velho até reiniciar o app.
   - Correção: no reconectar, além do `syncAfterLast`, busque de novo a última página e atualize `readAt` das mensagens que já estão na tela, juntando por id.
   - Teste: mensagem própria sem `readAt`; ao reconectar, a última página traz `readAt` e a tela passa a mostrar "Lido".
