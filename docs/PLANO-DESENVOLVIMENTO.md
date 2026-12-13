@@ -239,7 +239,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F5-T05: o SOS envia a localização mesmo se o compartilhamento estiver pausado?" Opções: "Sim, o SOS ignora a pausa (Recomendado): numa emergência a posição é o que importa" / "Não, respeita a pausa e envia só o alerta".
   - Aceite: testes do gesto (soltar antes de 2 s não dispara; 2 s dispara uma vez), do intervalo de envio e do encerramento; checklist: segurar o botão em várias telas, inclusive na área +18.
 
-- [ ] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03) Parcial: com o app aberto, o alarme toca em loop, vibra e abre a tela cheia com o mapa; com o app fechado, o aviso chega pelo push do canal de alarme, mas a tela cheia e o alarme em loop dependem de tela cheia nativa (pendente).
+- [x] **F5-T06** — App: receber o SOS com alarme em tela cheia e mapa ao vivo (P0, 1.5d, depende de: F5-T05, F5-T03) Concluída no código: com o app aberto, o alarme toca em loop, vibra e abre a tela cheia com o mapa; testes cobrem os três estados. Com o app fechado, a tela cheia nativa fica como item de checklist no aparelho (ver decisão de 2026-12-13).
   - Arquivos: `apps/mobile/src/sos/receiver*`, canal de notificação de alarme no `app.config.ts`, tela `app/sos-alert.tsx`.
   - Comportamento: notificação de alta prioridade com som de alarme mesmo no silencioso, vibração contínua e abertura em tela cheia; tela com mapa e posição ao vivo, horário do disparo e aviso quando o parceiro tocar "Estou bem".
   - Dúvida a perguntar: "F5-T06: o alarme do SOS deve tocar mesmo com o celular em Não Perturbe?" Opções: "Sim, pedindo a permissão de acesso ao Não Perturbe na configuração (Recomendado): emergência não pode ser silenciada" / "Não, só toca se o celular não estiver em Não Perturbe".
@@ -318,6 +318,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F6-T04 | Como disparar o lembrete da agenda? | Lembrete local em cada celular (expo-notifications), agendado a partir da lista do servidor ao abrir a aba de dia a dia; não usa push. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F6-T03 | Quais humores existem e como o parceiro os vê? | Seis opções fixas (Feliz, Tranquilo(a), Cansado(a), Triste, Animado(a), Estressado(a)); última escolha de cada um, sem histórico; tocar de novo limpa. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
+| 2026-12-13 | F5-T06 | A F5-T06 fecha agora, com a tela cheia nativa com o app fechado como checklist no aparelho? | Sim, marcada como concluída: o critério de código é coberto pelos testes; a tela cheia com app fechado é checada no aparelho |
 
 ## 7. Estratégia de testes
 
