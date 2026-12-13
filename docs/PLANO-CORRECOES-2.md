@@ -106,7 +106,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: ao chegar ao topo da lista, buscar com `before=<id da mensagem mais antiga confirmada>` e juntar sem duplicar. Pare quando a resposta vier com menos itens que o `limit`. Indicador de carregamento conforme `docs/DESIGN.md`.
   - Teste: com API falsa, carregar anteriores junta na ordem certa, não duplica e para no fim.
 
-- [ ] **R-T12** — Chat: mensagens fora de ordem quando chegam durante o carregamento (P1, provável, depende de: nenhuma)
+- [x] **R-T12** — Chat: mensagens fora de ordem quando chegam durante o carregamento (P1, provável, depende de: nenhuma)
   - Problema: `mergeServerMessages` (`apps/mobile/src/chat/chat-controller.ts`) só junta no fim, sem ordenar. Uma mensagem que chega por socket enquanto `loadLatest` ou `syncAfterLast` está em andamento entra antes das mais antigas vindas pelo REST, e o "último" usado como cursor fica errado.
   - Correção: depois de juntar, ordene por `createdAt` e depois por `id`. O cursor do `syncAfterLast` passa a ser a última mensagem confirmada nessa ordem. Itens da fila local (ainda não confirmados) continuam no fim.
   - Teste: mensagem por socket durante um `loadLatest` pendente; depois do merge, a ordem é cronológica e o cursor é o da mensagem mais nova.

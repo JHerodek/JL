@@ -30,6 +30,16 @@ export interface ChatDeps {
 
 const PAGE_SIZE = 50;
 
+/** Ordem cronológica: por horário de criação e, em empate, pelo id (o mesmo critério do servidor). */
+function sortChronologically(messages: readonly Message[]): Message[] {
+  return [...messages].sort((a, b) => {
+    if (a.createdAt !== b.createdAt) {
+      return a.createdAt < b.createdAt ? -1 : 1;
+    }
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
+
 /**
  * Estado do chat fora da tela: histórico, mensagens na fila, conexão e reconexão.
  * Ao conectar (ou reconectar), envia a fila e busca o que chegou enquanto estava fora.
@@ -242,7 +252,10 @@ export class ChatController {
     });
   }
 
-  /** Acrescenta mensagens do servidor sem duplicar, mantendo a ordem de chegada. */
+  /**
+   * Junta mensagens do servidor sem duplicar e mantém a ordem cronológica. Uma mensagem que chega
+   * por socket durante uma busca entra na posição certa, e o cursor da próxima busca é a mais nova.
+   */
   private mergeServerMessages(incoming: readonly Message[]): void {
     const known = new Set(this.state.messages.map((m) => m.id));
     const fresh = incoming.filter((m) => !known.has(m.id));
@@ -252,7 +265,7 @@ export class ChatController {
     }
     const byId = new Map(updated.map((m) => [m.id, m]));
     const merged = this.state.messages.map((m) => byId.get(m.id) ?? m);
-    this.setState({ messages: [...merged, ...fresh] });
+    this.setState({ messages: sortChronologically([...merged, ...fresh]) });
   }
 
   /** Acrescenta mensagens anteriores no início da lista, sem duplicar e mantendo a ordem delas. */
@@ -262,7 +275,7 @@ export class ChatController {
     if (older.length === 0) {
       return;
     }
-    this.setState({ messages: [...older, ...this.state.messages] });
+    this.setState({ messages: sortChronologically([...older, ...this.state.messages]) });
   }
 
   private setState(patch: Partial<ChatState>): void {
