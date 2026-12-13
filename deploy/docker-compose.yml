@@ -1,0 +1,48 @@
+# Deploy do LJ: servidor (Node) atrás do Caddy, que cuida do HTTPS.
+# Rodado manualmente pelo usuário na máquina da AWS (ver deploy/README.md).
+# O Claude não executa nada aqui nem acessa o servidor.
+name: lj
+
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    image: lj-server:local
+    restart: unless-stopped
+    volumes:
+      # SQLite e mídia ficam no volume, fora do container.
+      - lj-data:/data
+    # Só expõe a porta dentro da rede do Compose: quem fala com o mundo é o Caddy.
+    expose:
+      - '3000'
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      LJ_DOMAIN: ${LJ_DOMAIN:?defina LJ_DOMAIN em deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+volumes:
+  lj-data:
+  caddy-data:
+  caddy-config:

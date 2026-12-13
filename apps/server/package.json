@@ -1,0 +1,28 @@
+{
+  "name": "@lj/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Servidor do LJ: Fastify, Socket.IO e SQLite com migrações próprias.",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json && cp -r src/db/migrations dist/db/",
+    "start": "node dist/server.js",
+    "migrate": "tsx src/db/migrate-cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "socket.io-client": "^4.8.4",
+    "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/rate-limit": "^11.3.0",
+    "better-sqlite3": "^13.2.0",
+    "fastify": "^5.12.9",
+    "socket.io": "^4.8.4"
+  }
+}

@@ -1,0 +1,232 @@
+import { randomUUID } from 'node:crypto';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import type Database from 'better-sqlite3';
+import { io, type Socket } from 'socket.io-client';
+import { SOCKET_EVENTS, type Message } from '@lj/shared';
+
+import { buildApp } from '../app.js';
+import { openDatabase } from '../db/open.js';
+import { runMigrations } from '../db/migrate.js';
+import { createTestCouple, TEST_NOW, type TestCouple } from '../testing/fixtures.js';
+
+type Ack = { data: { message?: Message } & Message } | { error: { code: string; message: string } };
+
+function connect(url: string, token: string | undefined): Socket {
+  return io(url, {
+    auth: token === undefined ? {} : { token },
+    transports: ['websocket'],
+    forceNew: true,
+    reconnection: false,
+  });
+}
+
+function waitConnected(socket: Socket): Promise<void> {
+  return new Promise((resolve, reject) => {
+    socket.once('connect', () => resolve());
+    socket.once('connect_error', reject);
+  });
+}
+
+function nextEvent<T>(socket: Socket, name: string): Promise<T> {
+  return new Promise((resolve) => {
+    socket.once(name, (payload: T) => resolve(payload));
+  });
+}
+
+describe('gateway Socket.IO', () => {
+  let db: Database.Database;
+  let app: FastifyInstance;
+  let url: string;
+  let couple: TestCouple;
+  const sockets: Socket[] = [];
+
+  beforeEach(async () => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+    couple = createTestCouple(db);
+    app = await buildApp({ db, logger: false, now: () => TEST_NOW });
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const address = app.server.address();
+    if (typeof address !== 'object' || address === null) {
+      throw new Error('servidor sem porta');
+    }
+    url = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    for (const socket of sockets.splice(0)) {
+      socket.disconnect();
+    }
+    await app.close();
+    db.close();
+  });
+
+  async function pair(): Promise<{ ana: Socket; joao: Socket }> {
+    const ana = connect(url, couple.ana.token);
+    const joao = connect(url, couple.joao.token);
+    sockets.push(ana, joao);
+    await Promise.all([waitConnected(ana), waitConnected(joao)]);
+    return { ana, joao };
+  }
+
+  it('recusa conexão sem token', async () => {
+    const anon = connect(url, undefined);
+    sockets.push(anon);
+
+    await expect(waitConnected(anon)).rejects.toThrow('UNAUTHORIZED');
+  });
+
+  it('recusa conexão com token inválido', async () => {
+    const bogus = connect(url, 'token-que-nao-existe');
+    sockets.push(bogus);
+
+    await expect(waitConnected(bogus)).rejects.toThrow('UNAUTHORIZED');
+  });
+
+  it('A envia e B recebe a mensagem em tempo real', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+
+    const received = nextEvent<Message>(joao, SOCKET_EVENTS.messageNew);
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.messageNew, { id, text: 'Oi, amor' });
+
+    const delivered = await received;
+    expect(delivered).toMatchObject({ id, text: 'Oi, amor', readAt: null });
+    expect(ack as Ack).toMatchObject({ data: { id, text: 'Oi, amor' } });
+  });
+
+  it('reenvio com o mesmo id não duplica nem repassa de novo', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+    let deliveries = 0;
+    joao.on(SOCKET_EVENTS.messageNew, () => {
+      deliveries += 1;
+    });
+
+    await ana.emitWithAck(SOCKET_EVENTS.messageNew, { id, text: 'Oi' });
+    const second = await ana.emitWithAck(SOCKET_EVENTS.messageNew, { id, text: 'Oi' });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(second as Ack).toMatchObject({ data: { id } });
+    expect(deliveries).toBe(1);
+    expect(db.prepare('SELECT COUNT(*) AS total FROM messages').get()).toEqual({ total: 1 });
+  });
+
+  it('recusa payload inválido com erro no ack', async () => {
+    const { ana } = await pair();
+
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.messageNew, { id: 'nao-e-uuid', text: '' });
+
+    expect(ack).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos.' } });
+  });
+
+  it('B marca como lida e A recebe a confirmação', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+    await ana.emitWithAck(SOCKET_EVENTS.messageNew, { id, text: 'Oi' });
+
+    const readEvent = nextEvent<Message>(ana, SOCKET_EVENTS.messageRead);
+    const ack = await joao.emitWithAck(SOCKET_EVENTS.messageRead, { messageId: id });
+
+    const read = await readEvent;
+    expect(read.id).toBe(id);
+    expect(read.readAt).toBe(TEST_NOW.toISOString());
+    expect(ack as Ack).toMatchObject({ data: { id, readAt: TEST_NOW.toISOString() } });
+  });
+});
+
+describe('gateway da área +18 (vault:new)', () => {
+  let db: Database.Database;
+  let app: FastifyInstance;
+  let url: string;
+  let couple: TestCouple;
+  const sockets: Socket[] = [];
+
+  const vaultEnvelope = {
+    v: 1,
+    alg: 'xchacha20poly1305-ietf',
+    nonce: 'nonce-fake-0123456789',
+    ciphertext: 'cifrado-fake-AAAA',
+  };
+
+  beforeEach(async () => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+    couple = createTestCouple(db);
+    app = await buildApp({ db, logger: false, now: () => TEST_NOW });
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const address = app.server.address();
+    if (typeof address !== 'object' || address === null) {
+      throw new Error('servidor sem porta');
+    }
+    url = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    for (const socket of sockets.splice(0)) {
+      socket.disconnect();
+    }
+    await app.close();
+    db.close();
+  });
+
+  async function pair(): Promise<{ ana: Socket; joao: Socket }> {
+    const ana = connect(url, couple.ana.token);
+    const joao = connect(url, couple.joao.token);
+    sockets.push(ana, joao);
+    await Promise.all([waitConnected(ana), waitConnected(joao)]);
+    return { ana, joao };
+  }
+
+  it('A envia envelope e B recebe; o servidor guarda só o envelope', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+
+    const received = nextEvent<{ id: string; envelope: unknown }>(joao, SOCKET_EVENTS.vaultNew);
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+
+    expect(await received).toMatchObject({ id, envelope: vaultEnvelope });
+    expect(ack as Ack).toMatchObject({ data: { id, envelope: vaultEnvelope } });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM vault_messages').get()).toEqual({ total: 1 });
+  });
+
+  it('recusa texto em claro no lugar do envelope', async () => {
+    const { ana } = await pair();
+
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, {
+      id: randomUUID(),
+      text: 'segredo em claro',
+    });
+
+    expect(ack).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos.' } });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM vault_messages').get()).toEqual({ total: 0 });
+  });
+
+  it('recusa envelope com campo extra que carregue texto', async () => {
+    const { ana } = await pair();
+
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, {
+      id: randomUUID(),
+      envelope: { ...vaultEnvelope, plaintext: 'segredo' },
+    });
+
+    expect(ack).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos.' } });
+  });
+
+  it('reenvio do mesmo id não repassa de novo', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+    let deliveries = 0;
+    joao.on(SOCKET_EVENTS.vaultNew, () => {
+      deliveries += 1;
+    });
+
+    await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+    await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(deliveries).toBe(1);
+  });
+});

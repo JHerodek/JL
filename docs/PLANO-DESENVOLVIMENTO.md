@@ -75,7 +75,7 @@ flowchart LR
 - Biblioteca de criptografia e troca de chaves da área +18 (F3-T01).
 - Biblioteca do widget Android (F4-T04).
 - Histórico de localização: guardar ou só a última posição (F5-T02).
-- ORM/migrações do SQLite (F1-T02).
+- ~~ORM/migrações do SQLite (F1-T02).~~ Decidido em F1-T02: better-sqlite3 + migrações SQL próprias (ver "Decisões tomadas").
 - SOS: se ignora a pausa da localização (F5-T05) e se toca alarme mesmo no modo Não Perturbe (F5-T06).
 
 ## 4. Fases e marcos
@@ -102,29 +102,29 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `package.json` (workspaces `apps/*`, `packages/*`; scripts `test`, `lint`, `typecheck`, `build`), `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.env.example`, `packages/shared/` (package com `src/index.ts` e um teste), `README.md` curto.
   - Aceite: `npm install && npm run lint && npm run typecheck && npm test` passam na raiz. Atualizar a tabela "Comandos" do `CLAUDE.md` tirando "não verificados" dos comandos que agora existem.
 
-- [ ] **F1-T02** — Criar o servidor Fastify com `/health`, conexão SQLite e sistema de migrações (P0, 1d, depende de: F1-T01)
+- [x] **F1-T02** — Criar o servidor Fastify com `/health`, conexão SQLite e sistema de migrações (P0, 1d, depende de: F1-T01)
   - Arquivos: `apps/server/` (`src/app.ts`, `src/server.ts`, `src/db/`, `src/db/migrations/`), scripts `dev`, `build`, `start`, `migrate`.
   - Dúvida a perguntar: "F1-T02: como gerenciar o SQLite e as migrações?" Opções: "better-sqlite3 + migrações SQL próprias (Recomendado): mais leve, sem dependência pesada" / "Drizzle ORM + drizzle-kit: tipos gerados, mais dependências" / "Kysely + migrações do Kysely: query builder tipado, meio-termo".
   - Aceite: `npm test -w apps/server` cobre `GET /health` (200) e a aplicação das migrações num banco temporário; `npm run build -w apps/server` passa.
 
-- [ ] **F1-T03** — Pareamento dos dois aparelhos e autenticação por token (P0, 1d, depende de: F1-T02)
+- [x] **F1-T03** — Pareamento dos dois aparelhos e autenticação por token (P0, 1d, depende de: F1-T02)
   - Arquivos: `apps/server/src/auth/`, migração `users`/`devices`/`tokens`, `packages/shared/src/auth.ts`.
   - Comportamento: o primeiro aparelho cria o casal e recebe um código de pareamento (uso único, expira em 10 min); o segundo entra com o código. Depois disso, novos pareamentos são recusados. Tokens aleatórios guardados como hash; rate limit nas rotas de pareamento.
   - Aceite: testes cobrem criar casal, parear o segundo, recusar o terceiro, código expirado, rota protegida sem token (401) e com token (200).
 
-- [ ] **F1-T04** — Gateway Socket.IO autenticado e mensagens de texto persistidas (P0, 1d, depende de: F1-T03)
+- [x] **F1-T04** — Gateway Socket.IO autenticado e mensagens de texto persistidas (P0, 1d, depende de: F1-T03)
   - Arquivos: `apps/server/src/realtime/`, `apps/server/src/messages/`, migração `messages`, `packages/shared/src/events.ts`.
   - Comportamento: `message:new` com id gerado no cliente e acknowledgement; `GET /api/v1/messages?after=<id>` para recuperar o que foi perdido; `message:read`.
   - Aceite: teste com dois `socket.io-client`: A envia e B recebe; reenvio com o mesmo id não duplica; conexão sem token é recusada.
 
-- [ ] **F1-T05** — Criar o app Expo com Expo Router, telas de pareamento e chat de texto (P0, 1.5d, depende de: F1-T04)
+- [x] **F1-T05** — Criar o app Expo com Expo Router, telas de pareamento e chat de texto (P0, 1.5d, depende de: F1-T04)
   - Arquivos: `apps/mobile/` (template Expo TypeScript, `app/`, `src/api/`, `src/realtime/`, `src/strings.ts`), jest-expo configurado.
   - Nome exibido no celular: **LJ** (`expo.name`).
   - Ícone e splash: usar `assets/brand/` (ver `assets/brand/README.md`): `icon.png`, `adaptive-icon.png` com fundo `#FFFFFF` e `splash-icon.png`, copiados para `apps/mobile/assets/` e referenciados no `app.config.ts`.
   - Comportamento: parear, guardar o token em `expo-secure-store`, abas (Mensagens, Dia a dia, Desenho, Mapa, com as não implementadas vazias), chat de texto com fila offline e reconexão.
   - Aceite: `npm test -w apps/mobile` cobre a fila offline e o cliente de API; `npm run typecheck` passa. Checklist manual no PR: parear dois aparelhos e trocar mensagens.
 
-- [ ] **F1-T06** — Deploy: Dockerfile do servidor, Docker Compose, Caddyfile, scripts de deploy e backup e guia (P1, 0.5d, depende de: F1-T02)
+- [x] **F1-T06** — Deploy: Dockerfile do servidor, Docker Compose, Caddyfile, scripts de deploy e backup e guia (P1, 0.5d, depende de: F1-T02)
   - Arquivos: `apps/server/Dockerfile`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/backup.sh`, `deploy/README.md` (passo a passo para o usuário criar a máquina, abrir portas 80/443, configurar DNS e rodar).
   - Restrição: o Claude não executa nada no servidor. Volume persistente para `data/` (SQLite e mídia); porta do Node não exposta.
   - Aceite: `docker compose -f deploy/docker-compose.yml config` valida (se o Docker existir no ambiente; senão, revisão no PR). `[PREENCHER]` domínio no `.env.example`.
@@ -136,46 +136,46 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F2 — Mídia e push
 
-- [ ] **F2-T01** — Upload e download autenticados de mídia no servidor (P0, 1d, depende de: F1-T04)
+- [x] **F2-T01** — Upload e download autenticados de mídia no servidor (P0, 1d, depende de: F1-T04)
   - Arquivos: `apps/server/src/media/`, migração `media`.
   - Comportamento: `POST /api/v1/media` (multipart, limite de tamanho por tipo, nome gerado pelo servidor), `GET /api/v1/media/:id` com auth e suporte a `Range` (vídeo).
   - Aceite: testes cobrem upload válido, tipo recusado, tamanho excedido, download sem token (401) e com `Range` (206).
 
-- [ ] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05, F1-T07)
+- [x] **F2-T02** — Mensagens de foto no app (P1, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/`, tela de chat.
   - Aceite: teste da fila de upload; checklist: enviar foto da câmera e da galeria.
 
-- [ ] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
+- [x] **F2-T03** — Mensagens de áudio gravado (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/audio*`.
   - Aceite: teste do estado do gravador e do player (com mocks); checklist: gravar, enviar e ouvir.
 
-- [ ] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
+- [x] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05, F1-T07)
   - Arquivos: `apps/mobile/src/media/video*`.
   - Dúvida a perguntar: "F2-T04: qual limite de duração do vídeo?" Opções: "60 s e compressão média (Recomendado): poupa o disco da AWS" / "3 min e compressão média" / "Sem limite, só compressão".
   - Aceite: teste da validação de tamanho e duração; checklist: gravar, enviar e assistir com streaming.
 
-- [ ] **F2-T05** — Notificações push via Firebase Cloud Messaging (P1, 1d, depende de: F1-T04, F1-T05)
+- [x] **F2-T05** — Notificações push via Firebase Cloud Messaging (P1, 1d, depende de: F1-T04, F1-T05)
   - Arquivos: `apps/server/src/push/`, `apps/mobile/src/push/`, `app.config.ts` (plugin de notificações).
   - Pré-requisito `[PREENCHER]`: o usuário cria o projeto no Firebase e fornece `google-services.json` (fora do git) e a credencial do servidor por variável de ambiente.
   - Aceite: teste do servidor com o envio mockado (notificação de texto mostra o remetente; de mídia, o tipo; nunca conteúdo +18); checklist no aparelho.
 
 ### F3 — Área +18 escondida
 
-- [ ] **F3-T01** — Módulo de criptografia ponta a ponta e troca de chaves no pareamento (P0, 2d, depende de: F1-T03, F1-T05)
+- [x] **F3-T01** — Módulo de criptografia ponta a ponta e troca de chaves no pareamento (P0, 2d, depende de: F1-T03, F1-T05).
   - Arquivos: `apps/mobile/src/crypto/`, `packages/shared/src/crypto-envelope.ts` (formato do envelope cifrado).
   - Dúvida a perguntar: "F3-T01: como fazer a criptografia da área +18?" Opções: "libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial (Recomendado): algoritmos maduros e a chave nunca passa pelo servidor" / "libsodium com troca de chaves públicas pelo servidor: mais prático, mas depende de confiar no servidor na troca" / "@noble/ciphers em JS puro: sem módulo nativo, mais lento para vídeo".
   - Aceite: testes de ida e volta para texto e arquivo; teste que falha se o payload enviado contiver o texto puro. Chave guardada só em `expo-secure-store`.
 
-- [ ] **F3-T02** — Servidor: canal +18 que guarda e repassa só envelopes cifrados (P0, 1d, depende de: F3-T01, F2-T01)
+- [x] **F3-T02** — Servidor: canal +18 que guarda e repassa só envelopes cifrados (P0, 1d, depende de: F3-T01, F2-T01)
   - Arquivos: `apps/server/src/vault/`, migração `vault_messages`.
   - Aceite: testes garantem que o servidor rejeita payload sem o formato de envelope e não expõe nada além de metadados mínimos; push dessa área é genérico.
 
-- [ ] **F3-T03** — Acesso escondido: gesto secreto na tela de mensagens + biometria (P0, 1d, depende de: F1-T05)
+- [x] **F3-T03** — Acesso escondido: gesto secreto na tela de mensagens + biometria (P0, 1d, depende de: F1-T05)
   - Arquivos: `apps/mobile/src/vault/unlock*`, tela de mensagens.
   - Dúvida a perguntar: "F3-T03: qual gesto abre a área escondida?" Opções: "Pressionar e segurar o título da conversa por 2 s (Recomendado): invisível e difícil de acionar sem querer" / "Toque triplo no avatar" / "Desenhar um padrão no fundo do chat".
   - Aceite: teste da máquina de estados (fechada → biometria → aberta → fecha ao ir para segundo plano); checklist no aparelho.
 
-- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07)
+- [ ] **F3-T04** — Tela da área +18 com texto e mídia cifrados, FLAG_SECURE e cache privado (P0, 2d, depende de: F3-T02, F3-T03, F2-T02, F2-T03, F2-T04, F1-T07) Parcial: texto e foto cifrados; áudio e vídeo da área ficam para uma tarefa seguinte.
   - Arquivos: `apps/mobile/app/(vault)/`, `apps/mobile/src/vault/`.
   - Visual: tema invertido (`docs/DESIGN.md` seção 4) aplicado só nas telas da área.
   - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; teste que as telas da área usam o tema `inverted` e voltam ao `light` ao sair; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
@@ -276,6 +276,17 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | Data | ID da tarefa | Pergunta | Escolha |
 |---|---|---|---|
 | 2026-12-12 | F1-T01 | Em qual branch publicar cada tarefa? | `feat/<ID>-<slug>` empilhada, uma branch e um PR draft por tarefa |
+| 2026-12-12 | F1-T02 | Como gerenciar o SQLite e as migrações do servidor? | better-sqlite3 + migrações SQL próprias (arquivos `.sql` numerados, sem ORM) |
+| 2026-12-13 | F2-T02 | Como guardar a foto na mensagem? | Coluna `media_id` opcional na mensagem (migração 0005), reaproveitando ordem, cursor e reenvio do texto |
+| 2026-12-13 | F2-T02 | A foto pode ter legenda? | Sim, legenda opcional; mensagem sem texto e sem foto continua recusada |
+| 2026-12-13 | F2-T04 | Qual limite de duração do vídeo gravado? | 60 s e compressão média (Recomendado) |
+| 2026-12-13 | F2-T04 | Como comprimir o vídeo no Android? | Câmera do sistema, sem compressão no app (o seletor só comprime no iOS; o app é só Android). Limite de tamanho do servidor (50 MB) continua valendo |
+| 2026-12-13 | F2-T05 | Como o servidor envia push pelo FCM? | FCM HTTP v1 com fetch e conta de serviço (sem firebase-admin), para manter o servidor leve |
+| 2026-12-13 | F3-T01 | Como fazer a criptografia da área +18? | libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial; a chave nunca passa pelo servidor |
+| 2026-12-13 | F3-T01 | Qual biblioteca gera e lê o QR da chave? | Tomada pelo Claude na recomendação, sem resposta do usuário (sessão sem usuário disponível): `react-native-qrcode-svg` + `react-native-svg` para mostrar e `expo-camera` para ler. Confirmar no aparelho; `expo install` não rodou na nuvem (sem acesso ao api.expo.dev), versões fixadas pela linha 58 do npm |
+| 2026-12-13 | F3-T01 | Onde o QR da chave é mostrado e lido? | No pareamento: o celular que cria mostra o QR; o que entra lê o QR antes de sair da tela |
+| 2026-12-13 | F3-T04 | Como a mídia da área +18 é enviada cifrada? | Endpoint próprio da área (`/api/v1/vault/media`), com bytes opacos cifrados e armazenamento separado da mídia comum |
+| 2026-12-13 | F3-T03 | Qual gesto abre a área escondida? | Pressionar e segurar o título da conversa por 2 s |
 
 ## 7. Estratégia de testes
 

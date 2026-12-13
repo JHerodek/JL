@@ -11,18 +11,19 @@ App privado de casal (só dois usuários, sem fins comerciais): dia a dia compar
 
 ## Comandos
 
-Criados na F1-T01 e verificados: instalar, testes (hoje só `packages/shared`), lint, tipos e formatação. Os demais ainda **não existem** e chegam em F1-T02 (servidor), F1-T05 (app) e F1-T06 (deploy); até lá, estão não verificados.
+Verificados: instalar, testes, lint, tipos, formatação, servidor (dev, build, start, migrações) e app (testes e typecheck; abrir no celular é checklist manual). O deploy chega em F1-T06; até lá, o comando de deploy não existe.
 
 | Ação | Comando |
 |---|---|
 | Instalar | `npm install` |
-| Servidor (dev) | `npm run dev -w apps/server` (não existe ainda: F1-T02) |
-| App (dev) | `npm run start -w apps/mobile` (não existe ainda: F1-T05) |
+| Servidor (dev) | `npm run dev -w apps/server` |
+| Migrações do servidor | `npm run migrate -w apps/server` |
+| App (dev) | `npm run start -w apps/mobile` (precisa de `EXPO_PUBLIC_API_URL`, ver `.env.example`) |
 | Testes | `npm test` (Vitest no servidor, jest-expo no app) |
 | Lint | `npm run lint` |
 | Tipos | `npm run typecheck` |
 | Formatação | `npm run format:check` |
-| Build do servidor | `npm run build -w apps/server` (não existe ainda: F1-T02) |
+| Build do servidor | `npm run build -w apps/server` |
 | APK | só fora da nuvem; veja a skill `/build-apk` |
 
 ## Mapa da arquitetura (planejado)

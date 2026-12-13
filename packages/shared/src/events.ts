@@ -1,0 +1,11 @@
+/**
+ * Nomes dos eventos Socket.IO, compartilhados entre app e servidor (api-conventions.md).
+ * Cada evento vai nos dois sentidos: o cliente envia e o servidor repassa ao outro aparelho.
+ */
+export const SOCKET_EVENTS = {
+  messageNew: 'message:new',
+  messageRead: 'message:read',
+  vaultNew: 'vault:new',
+} as const;
+
+export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];
