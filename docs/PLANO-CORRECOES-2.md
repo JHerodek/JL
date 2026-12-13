@@ -123,7 +123,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: limpe o campo só quando o envio der certo; em falha, mantenha o texto e mostre o erro já usado no projeto (`strings.ts`).
   - Teste: com `send` falhando, o texto continua no campo.
 
-- [ ] **R-T15** — Desenho: traço deslocado quando começa sobre o texto de dica (P2, confirmado, depende de: nenhuma)
+- [x] **R-T15** — Desenho: traço deslocado quando começa sobre o texto de dica (P2, confirmado, depende de: nenhuma)
   - Problema: em `apps/mobile/app/(tabs)/drawing.tsx`, `locationX/locationY` vêm relativos ao elemento tocado. Começar o traço em cima do `<Text>` de dica, centralizado, desloca o desenho.
   - Correção: `pointerEvents="none"` no texto de dica (e em qualquer outro elemento decorativo sobre a área de desenho).
   - Teste: o texto de dica tem `pointerEvents="none"`.
