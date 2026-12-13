@@ -24,6 +24,7 @@ import {
 } from '../../src/media/picker';
 import { useVoiceRecorder } from '../../src/media/use-voice-recorder';
 import { useVaultUnlock } from '../../src/vault/use-vault-unlock';
+import { VaultScreen } from '../../src/vault/VaultScreen';
 import { VAULT_GESTURE_HOLD_MS } from '../../src/vault/unlock-state';
 import { VideoMessage } from '../../src/media/VideoMessage';
 import { strings } from '../../src/strings';
@@ -150,14 +151,7 @@ export default function ChatScreen() {
   const vault = useVaultUnlock();
 
   if (vault.state === 'open') {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.status}>{strings.vault.placeholder}</Text>
-        <Pressable accessibilityRole="button" onPress={vault.lock}>
-          <Text style={styles.signOut}>{strings.vault.lock}</Text>
-        </Pressable>
-      </View>
-    );
+    return <VaultScreen onLock={vault.lock} />;
   }
 
   return (

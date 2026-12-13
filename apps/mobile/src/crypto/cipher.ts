@@ -27,7 +27,8 @@ export interface SodiumCore {
     publicNonce: Uint8Array,
     key: Uint8Array,
   ): Uint8Array;
-  to_base64(input: Uint8Array): string;
+  readonly base64_variants: { readonly ORIGINAL: number };
+  to_base64(input: Uint8Array, variant?: number): string;
   from_base64(input: string): Uint8Array;
   from_string(input: string): Uint8Array;
   to_string(input: Uint8Array): string;
