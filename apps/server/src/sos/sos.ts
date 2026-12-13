@@ -114,7 +114,10 @@ export function updateSosLocation(
   return { id: active.id, userId: active.userId, status: 'active', ...positionOf(input.payload) };
 }
 
-/** Encerra o alerta ativo ("Estou bem"). Idempotente: sem alerta ativo, não muda nada. */
+/**
+ * Encerra o alerta ativo ("Estou bem"). A linha é apagada: coordenadas de alertas encerrados não
+ * são guardadas (privacy.md, sem histórico de posição). Idempotente: sem alerta ativo, não muda nada.
+ */
 export function resolveSos(
   db: Database,
   input: { userId: string; now: Date },
@@ -123,11 +126,7 @@ export function resolveSos(
   if (!active) {
     return undefined;
   }
-  const stamp = input.now.toISOString();
-  db.prepare(
-    `UPDATE sos_alerts SET status = 'resolved', resolved_at = ?, updated_at = ?
-     WHERE user_id = ? AND status = 'active'`,
-  ).run(stamp, stamp, input.userId);
+  db.prepare(`DELETE FROM sos_alerts WHERE user_id = ? AND status = 'active'`).run(input.userId);
   return { alert: { ...active, status: 'resolved' }, changed: true };
 }
 
