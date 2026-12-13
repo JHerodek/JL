@@ -139,7 +139,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/media/audio*`.
   - Aceite: teste do estado do gravador e do player (com mocks); checklist: gravar, enviar e ouvir.
 
-- [ ] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05)
+- [x] **F2-T04** — Mensagens de vídeo gravado com compressão no aparelho (P0, 1d, depende de: F2-T01, F1-T05)
   - Arquivos: `apps/mobile/src/media/video*`.
   - Dúvida a perguntar: "F2-T04: qual limite de duração do vídeo?" Opções: "60 s e compressão média (Recomendado): poupa o disco da AWS" / "3 min e compressão média" / "Sem limite, só compressão".
   - Aceite: teste da validação de tamanho e duração; checklist: gravar, enviar e assistir com streaming.
@@ -251,6 +251,8 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-12 | F1-T02 | Como gerenciar o SQLite e as migrações do servidor? | better-sqlite3 + migrações SQL próprias (arquivos `.sql` numerados, sem ORM) |
 | 2026-12-13 | F2-T02 | Como guardar a foto na mensagem? | Coluna `media_id` opcional na mensagem (migração 0005), reaproveitando ordem, cursor e reenvio do texto |
 | 2026-12-13 | F2-T02 | A foto pode ter legenda? | Sim, legenda opcional; mensagem sem texto e sem foto continua recusada |
+| 2026-12-13 | F2-T04 | Qual limite de duração do vídeo gravado? | 60 s e compressão média (Recomendado) |
+| 2026-12-13 | F2-T04 | Como comprimir o vídeo no Android? | Câmera do sistema, sem compressão no app (o seletor só comprime no iOS; o app é só Android). Limite de tamanho do servidor (50 MB) continua valendo |
 
 ## 7. Estratégia de testes
 

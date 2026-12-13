@@ -16,8 +16,14 @@ import { useChat } from '../../src/chat/use-chat';
 import { useSession } from '../../src/auth/session';
 import { AudioMessage } from '../../src/media/AudioMessage';
 import { mediaUrl } from '../../src/media/upload';
-import { pickPhotoFromLibrary, takePhoto, type PickResult } from '../../src/media/picker';
+import {
+  pickPhotoFromLibrary,
+  recordVideo,
+  takePhoto,
+  type PickResult,
+} from '../../src/media/picker';
 import { useVoiceRecorder } from '../../src/media/use-voice-recorder';
+import { VideoMessage } from '../../src/media/VideoMessage';
 import { strings } from '../../src/strings';
 import type { ConnectionStatus } from '../../src/chat/chat-controller';
 
@@ -32,7 +38,7 @@ interface Row {
   mine: boolean;
   pending: boolean;
   readAt: string | null;
-  media?: { kind: 'image' | 'audio'; source: MediaSource };
+  media?: { kind: MediaKindForRow; source: MediaSource };
 }
 
 /** Tela de mensagens: texto, fotos e áudios, histórico, fila offline e estado da conexão. */
@@ -49,7 +55,7 @@ export default function ChatScreen() {
 
   const rows: Row[] = [
     ...state.messages.map((m) => {
-      const kind = m.mediaKind === 'image' || m.mediaKind === 'audio' ? m.mediaKind : undefined;
+      const kind = m.mediaKind ?? undefined;
       return {
         key: m.id,
         text: m.text,
@@ -75,9 +81,7 @@ export default function ChatScreen() {
       ...(item.media
         ? {
             media: {
-              kind: item.media.mimeType.startsWith('audio/')
-                ? ('audio' as const)
-                : ('image' as const),
+              kind: kindOfMime(item.media.mimeType),
               source: { uri: item.media.uri },
             },
           }
@@ -110,6 +114,12 @@ export default function ChatScreen() {
         return;
       case 'unsupported':
         setPickerNotice(strings.chat.photoUnsupported);
+        return;
+      case 'too_long':
+        setPickerNotice(strings.chat.videoTooLong);
+        return;
+      case 'too_large':
+        setPickerNotice(strings.chat.videoTooLarge);
         return;
       case 'cancelled':
         return;
@@ -166,6 +176,7 @@ export default function ChatScreen() {
               />
             ) : null}
             {item.media?.kind === 'audio' ? <AudioMessage source={item.media.source} /> : null}
+            {item.media?.kind === 'video' ? <VideoMessage source={item.media.source} /> : null}
             {item.text !== '' ? <Text style={styles.bubbleText}>{item.text}</Text> : null}
             {item.pending ? <Text style={styles.meta}>{strings.chat.sending}</Text> : null}
             {item.mine && !item.pending && item.readAt ? (
@@ -189,6 +200,13 @@ export default function ChatScreen() {
           onPress={() => void handlePick(takePhoto)}
         >
           <Text style={styles.attachText}>{strings.chat.attachCamera}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.attach}
+          onPress={() => void handlePick(recordVideo)}
+        >
+          <Text style={styles.attachText}>{strings.chat.attachVideo}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -221,6 +239,19 @@ export default function ChatScreen() {
       </View>
     </KeyboardAvoidingView>
   );
+}
+
+type MediaKindForRow = 'image' | 'audio' | 'video';
+
+/** Tipo de mídia que a tela mostra, a partir do MIME do arquivo local. */
+function kindOfMime(mimeType: string): MediaKindForRow {
+  if (mimeType.startsWith('audio/')) {
+    return 'audio';
+  }
+  if (mimeType.startsWith('video/')) {
+    return 'video';
+  }
+  return 'image';
 }
 
 function statusText(status: ConnectionStatus): string {
