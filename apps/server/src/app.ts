@@ -10,6 +10,7 @@ import { registerMediaRoutes } from './media/routes.js';
 import type { PushSender } from './push/fcm.js';
 import { registerPushRoutes } from './push/routes.js';
 import { registerDatesRoutes } from './dates/routes.js';
+import { registerAgendaRoutes } from './agenda/routes.js';
 import { registerMessageRoutes } from './messages/routes.js';
 import { registerVaultRoutes } from './vault/routes.js';
 import { registerVaultMediaRoutes } from './vault/media-routes.js';
@@ -100,6 +101,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   registerMediaRoutes(app, { db, mediaDir, now });
   registerPushRoutes(app, db);
   registerDatesRoutes(app, db, now);
+  registerAgendaRoutes(app, db, now);
 
   const io = attachGateway(app.server, {
     db,
