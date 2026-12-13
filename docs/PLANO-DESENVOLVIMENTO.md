@@ -206,7 +206,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/mobile/src/drawing/snapshot*`.
   - Aceite: teste da função que gera o PNG a partir dos traços (com mock do Skia).
 
-- [ ] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05) Parcial: a imagem atualiza com o app aberto e o widget mostra o último PNG salvo; a atualização com o app fechado depende de push silencioso (pendente).
+- [x] **F4-T04** — Widget Android na tela inicial mostrando o último desenho do outro (P1, 2d, depende de: F4-T03, F2-T05) Código pronto: com o app fechado, um push silencioso de dados (`kind: drawing`) acorda a tarefa em segundo plano, que busca o desenho e atualiza o widget; a validação no aparelho é checklist manual no PR.
   - Arquivos: `apps/mobile/src/widget/`, config plugin no `app.config.ts`.
   - Dúvida a perguntar: "F4-T04: como implementar o widget Android?" Opções: "Biblioteca react-native-android-widget com config plugin do Expo (Recomendado): widget em JSX, sem código nativo próprio; confirmar compatibilidade com a versão do Expo" / "Módulo nativo próprio em Kotlin (Expo Modules API): controle total, mais trabalho" / "Sem widget; só notificação com a imagem".
   - Atualização do widget: push silencioso ou tarefa em segundo plano quando chega desenho novo.
@@ -310,6 +310,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
 | 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
 | 2026-12-13 | F5-T05 | O SOS envia a localização mesmo se o compartilhamento estiver pausado? | Sim, o SOS ignora a pausa (a pausa continua valendo para a localização comum) |
+| 2026-12-13 | F4-T04 | Como o widget atualiza com o app fechado? | Push silencioso de dados (Recomendado): aviso sem notificação, janela de 3 s para agrupar traços, tarefa em segundo plano que busca o desenho e renderiza com a proporção salva |
 | 2026-12-13 | F5-T03 | Qual mapa usar na tela de localização dos dois? | react-native-maps com OpenStreetMap (sem chave de API do Google) |
 | 2026-12-13 | F5-T06 | O alarme do SOS deve tocar mesmo com o celular em Não Perturbe? | Sim, pedindo a permissão de acesso ao Não Perturbe (canal de alarme com permissão para furar o modo) |
 | 2026-12-13 | F6-T01 | Como contar os dias juntos e as datas especiais? | Dia de início e datas especiais guardados no servidor (os dois celulares veem a mesma lista); dia do início conta como 0; data especial repete todo ano; 29/fev em ano comum cai em 1/mar. Tomada pelo Claude na implementação, sem pergunta; revisar se preferirem outra regra |

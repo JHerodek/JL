@@ -62,3 +62,39 @@ export async function notifyPartner(options: NotifyOptions): Promise<void> {
     }
   }
 }
+
+export interface SilentNotifyOptions {
+  db: Database;
+  sender: PushSender & { sendSilent: NonNullable<PushSender['sendSilent']> };
+  coupleId: string;
+  senderId: string;
+  /** Dados do aviso. Não pode conter conteúdo: é só o tipo do evento (F4-T04). */
+  data: Record<string, string>;
+  logError?: (message: string) => void;
+}
+
+/**
+ * Avisa a outra pessoa, sem notificação, para o app atualizar em segundo plano. Mesmo tratamento
+ * de token recusado de `notifyPartner`.
+ */
+export async function notifyPartnerSilently(options: SilentNotifyOptions): Promise<void> {
+  const { db, sender, coupleId, senderId, data, logError = () => undefined } = options;
+  const targets = db
+    .prepare(
+      `SELECT pt.device_id AS deviceId, pt.token AS token
+       FROM push_tokens pt
+       JOIN devices d ON d.id = pt.device_id
+       JOIN users u ON u.id = d.user_id
+       WHERE u.couple_id = ? AND u.id <> ?`,
+    )
+    .all(coupleId, senderId) as Array<{ deviceId: string; token: string }>;
+
+  for (const target of targets) {
+    const outcome = await sender.sendSilent({ token: target.token, data });
+    if (outcome === 'unregistered') {
+      db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(target.deviceId);
+    } else if (outcome === 'failed') {
+      logError('falha ao enviar aviso silencioso');
+    }
+  }
+}

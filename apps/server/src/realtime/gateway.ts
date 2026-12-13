@@ -19,7 +19,7 @@ import {
 import { authenticateToken, type AuthContext } from '../auth/auth.js';
 import { AppError } from '../auth/errors.js';
 import { markMessageRead, sendMessage, type MessageOptions } from '../messages/messages.js';
-import { notifyPartner, type PushKind } from '../push/notify.js';
+import { notifyPartner, notifyPartnerSilently, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
 import { listLocations, saveLocation } from '../location/location.js';
@@ -38,6 +38,8 @@ export interface GatewayOptions extends MessageOptions {
   db: Database;
   /** Avisa a outra pessoa quando chega mensagem. Opcional: sem ele, não há push. */
   push?: PushSender;
+  /** Espera antes do aviso silencioso do desenho, para juntar traços seguidos (padrão 3 s). */
+  drawingPushDelayMs?: number;
   /** Erros inesperados vão para cá, sem conteúdo de mensagem. */
   logError?: (message: string, error: unknown) => void;
 }
@@ -60,6 +62,32 @@ export function coupleRoom(coupleId: string): string {
  */
 export function attachGateway(httpServer: HttpServer, options: GatewayOptions): Server {
   const { db, logError = () => undefined } = options;
+  // Avisos silenciosos do desenho, um por casal e autor: traços seguidos viram um aviso só.
+  const pendingDrawingPush = new Map<string, ReturnType<typeof setTimeout>>();
+  function scheduleDrawingPush(coupleId: string, senderId: string): void {
+    const sender = options.push;
+    const sendSilent = sender?.sendSilent;
+    if (!sender || !sendSilent) {
+      return;
+    }
+    const key = `${coupleId}:${senderId}`;
+    if (pendingDrawingPush.has(key)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      pendingDrawingPush.delete(key);
+      void notifyPartnerSilently({
+        db,
+        sender: { ...sender, sendSilent },
+        coupleId,
+        senderId,
+        data: { kind: 'drawing' },
+        logError: (message) => logError(message, undefined),
+      }).catch((error: unknown) => logError('falha ao montar aviso silencioso', error));
+    }, options.drawingPushDelayMs ?? 3000);
+    pendingDrawingPush.set(key, timer);
+  }
+
   const io = new Server(httpServer, { serveClient: false });
 
   io.use((socket, next) => {
@@ -305,6 +333,9 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
               .to(coupleRoom(auth.coupleId))
               .emit(SOCKET_EVENTS.drawingStroke, { strokes: added });
           }
+          if (added.length > 0) {
+            scheduleDrawingPush(auth.coupleId, auth.userId);
+          }
           return { saved: added.length };
         },
         logError,
@@ -319,6 +350,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
         payload,
         (data, auth) => {
           clearDrawing(db, { coupleId: auth.coupleId });
+          scheduleDrawingPush(auth.coupleId, auth.userId);
           socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.drawingClear, { id: data.id });
           return { cleared: true };
         },
