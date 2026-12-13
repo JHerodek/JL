@@ -252,7 +252,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - `[PREENCHER]` data de início do relacionamento (configurada no app, não no código).
   - Aceite: testes do cálculo de dias e da próxima data (inclusive anos bissextos e datas anuais).
 
-- [ ] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05, F1-T07)
+- [x] **F6-T02** — Listas compartilhadas (compras e tarefas) em tempo real (P1, 1.5d, depende de: F1-T04, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/lists/`, `apps/mobile/src/lists/`.
   - Aceite: testes com dois clientes: item criado, marcado e removido sincroniza; edição simultânea resolve por última escrita com timestamp do servidor.
 
@@ -313,6 +313,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F5-T03 | Qual mapa usar na tela de localização dos dois? | react-native-maps com OpenStreetMap (sem chave de API do Google) |
 | 2026-12-13 | F5-T06 | O alarme do SOS deve tocar mesmo com o celular em Não Perturbe? | Sim, pedindo a permissão de acesso ao Não Perturbe (canal de alarme com permissão para furar o modo) |
 | 2026-12-13 | F6-T01 | Como contar os dias juntos e as datas especiais? | Dia de início e datas especiais guardados no servidor (os dois celulares veem a mesma lista); dia do início conta como 0; data especial repete todo ano; 29/fev em ano comum cai em 1/mar. Tomada pelo Claude na implementação, sem pergunta; revisar se preferirem outra regra |
+| 2026-12-13 | F6-T02 | Como apagar e resolver edições simultâneas nas listas? | Apagar marca o item como removido (sincroniza a remoção); cada campo tem última escrita vence pelo horário do servidor. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
