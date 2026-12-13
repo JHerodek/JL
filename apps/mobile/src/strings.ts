@@ -35,6 +35,14 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  lists: {
+    title: { shopping: 'Compras', tasks: 'Tarefas' },
+    placeholder: { shopping: 'Adicionar item de compra', tasks: 'Adicionar tarefa' },
+    empty: 'Nada por enquanto.',
+    add: 'Adicionar',
+    remove: 'Remover',
+    failed: 'Não consegui salvar agora. Verifique a conexão e tente de novo.',
+  },
   daily: {
     together: (days: number) => (days === 1 ? 'Juntos há 1 dia' : `Juntos há ${days} dias`),
     noStart: 'Defina o dia de início para ver quantos dias vocês estão juntos.',

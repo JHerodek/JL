@@ -3,6 +3,7 @@ export * from './crypto-envelope.js';
 export * from './dates.js';
 export * from './drawing.js';
 export * from './location.js';
+export * from './lists.js';
 export * from './events.js';
 export * from './media.js';
 export * from './messages.js';

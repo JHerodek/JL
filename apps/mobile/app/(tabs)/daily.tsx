@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View, Pressable } from 'react-
 import { isValidIsoDate } from '@lj/shared';
 
 import { Card } from '../../src/components/Card';
+import { ListsSection } from '../../src/lists/ListsSection';
 import { PrimaryButton } from '../../src/components/PrimaryButton';
 import { buildDailyDatesView, todayIso } from '../../src/dates/daily-dates';
 import { useDates } from '../../src/dates/use-dates';
@@ -116,6 +117,8 @@ export default function DailyScreen() {
         />
         <PrimaryButton label={strings.daily.addSpecial} onPress={() => void addSpecial()} />
       </Card>
+
+      <ListsSection />
 
       {message ? <Text style={styles.error}>{message}</Text> : null}
     </ScrollView>
