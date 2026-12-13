@@ -1,3 +1,4 @@
+export * from './agenda.js';
 export * from './auth.js';
 export * from './crypto-envelope.js';
 export * from './dates.js';

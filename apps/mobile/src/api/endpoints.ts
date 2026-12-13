@@ -1,10 +1,15 @@
 import {
+  agendaResponseSchema,
+  appointmentSchema,
   datesResponseSchema,
   specialDateSchema,
   joinPairingResponseSchema,
   listMessagesResponseSchema,
   meResponseSchema,
   startPairingResponseSchema,
+  type AgendaResponse,
+  type Appointment,
+  type AppointmentRequest,
   type DatesResponse,
   type JoinPairingRequest,
   type SpecialDate,
@@ -48,6 +53,22 @@ export function createEndpoints(client: ApiClient) {
       return client.request('/api/v1/devices/push-token', {
         method: 'PUT',
         body: { token },
+        parser: { parse: () => undefined },
+      });
+    },
+
+    /** Compromissos do casal, do mais próximo (F6-T04). */
+    listAppointments(): Promise<AgendaResponse> {
+      return client.request('/api/v1/agenda', { parser: agendaResponseSchema });
+    },
+
+    addAppointment(body: AppointmentRequest): Promise<Appointment> {
+      return client.request('/api/v1/agenda', { method: 'POST', body, parser: appointmentSchema });
+    },
+
+    deleteAppointment(id: string): Promise<void> {
+      return client.request(`/api/v1/agenda/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
         parser: { parse: () => undefined },
       });
     },

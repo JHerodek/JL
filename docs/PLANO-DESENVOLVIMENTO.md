@@ -260,7 +260,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Arquivos: `apps/server/src/mood/`, `apps/mobile/src/mood/`.
   - Aceite: teste do evento `mood:update` e da exibição do humor do outro.
 
-- [ ] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05, F1-T07)
+- [x] **F6-T04** — Agenda do casal com lembretes (P1, 1.5d, depende de: F2-T05, F1-T05, F1-T07)
   - Arquivos: `apps/server/src/agenda/`, `apps/mobile/src/agenda/`.
   - Aceite: testes de CRUD de compromissos e do agendamento de lembrete local (`expo-notifications`, mockado); checklist: lembrete toca nos dois celulares.
 
@@ -314,6 +314,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F5-T06 | O alarme do SOS deve tocar mesmo com o celular em Não Perturbe? | Sim, pedindo a permissão de acesso ao Não Perturbe (canal de alarme com permissão para furar o modo) |
 | 2026-12-13 | F6-T01 | Como contar os dias juntos e as datas especiais? | Dia de início e datas especiais guardados no servidor (os dois celulares veem a mesma lista); dia do início conta como 0; data especial repete todo ano; 29/fev em ano comum cai em 1/mar. Tomada pelo Claude na implementação, sem pergunta; revisar se preferirem outra regra |
 | 2026-12-13 | F6-T02 | Como apagar e resolver edições simultâneas nas listas? | Apagar marca o item como removido (sincroniza a remoção); cada campo tem última escrita vence pelo horário do servidor. Tomada pelo Claude na implementação, sem pergunta |
+| 2026-12-13 | F6-T04 | Como disparar o lembrete da agenda? | Lembrete local em cada celular (expo-notifications), agendado a partir da lista do servidor ao abrir a aba de dia a dia; não usa push. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
