@@ -39,7 +39,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Teste: `docker compose config` não está disponível na nuvem; valide o YAML com `python3 -c "import yaml,sys; yaml.safe_load(open(sys.argv[1]))" deploy/docker-compose.yml` se o PyYAML existir (sem instalar dependência no projeto); senão, confira a indentação lendo o arquivo e confira o `.gitignore` com `git check-ignore deploy/fcm-service-account.json`.
   - Checklist (usuário): com o JSON no lugar, o log do servidor não mostra "Push desligado"; com o app fechado, chega push de mensagem e de SOS.
 
-- [ ] **R-T03** — Mapa: o app pode fechar ao abrir o mapa por falta de chave do Google (P0, provável, depende de: nenhuma)
+- [x] **R-T03** — Mapa: o app pode fechar ao abrir o mapa por falta de chave do Google (P0, provável, depende de: nenhuma)
   - Problema: no Android, o `react-native-maps` sempre usa o Google Maps SDK; os tiles do OSM (`UrlTile`) só são desenhados por cima. `apps/mobile/app.config.ts` não passa chave nem usa o plugin do `react-native-maps`, que tira do manifesto o item `com.google.android.geo.API_KEY` quando não recebe chave. Sem a chave, o SDK costuma fechar o app ao criar o `MapView`. Afeta `apps/mobile/app/(tabs)/map.tsx` e `apps/mobile/app/sos-alert.tsx`.
   - Cenário: abrir a aba Mapa fecha o app; chega um SOS, a tela de alerta abre com o mapa e o app de quem recebe fecha no meio da emergência.
   - Dúvida a perguntar: "R-T03: o react-native-maps exige chave do Google Maps no Android; como seguir?" Opções:

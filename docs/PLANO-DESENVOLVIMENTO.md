@@ -326,6 +326,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | C-T08 | A área +18 precisa carregar mensagens antigas ao rolar para cima, além de buscar o que chegou na queda? | Só sincronizar a queda (Recomendado): busca em páginas depois do cursor, sem limite de 50 e sem mudar a API; igual ao chat, que também não rola para trás |
 | 2026-12-13 | C-T11 | Como recuperar a chave da área +18 depois do pareamento? | Na própria área, depois da biometria: sem chave, botão 'Ler chave'; com chave, botão 'Chave' mostra o QR (Recomendado), com FLAG_SECURE e a chave só no SecureStore |
 | 2026-12-13 | C-T14 | O que fazer com o alerta de SOS ao ser encerrado? | Apagar a linha ao encerrar, devolvendo o alerta montado em memória (Recomendado): nenhuma coordenada fica guardada e não precisa de migração |
+| 2026-12-13 | R-T03 | O react-native-maps exige chave do Google Maps no Android; como seguir? | Chave do Maps SDK for Android lida de `GOOGLE_MAPS_ANDROID_API_KEY` no app.config.ts, mantendo os tiles do OSM (Recomendado) |
 
 ## 7. Estratégia de testes
 
