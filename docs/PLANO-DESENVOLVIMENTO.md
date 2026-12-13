@@ -223,7 +223,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F5-T02: o servidor guarda histórico de localização?" Opções: "Só a última posição de cada um (Recomendado): menos dado sensível guardado" / "Histórico das últimas 24 h" / "Histórico completo".
   - Aceite: testes do repasse e do armazenamento conforme a decisão; logs sem coordenadas.
 
-- [ ] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02, F1-T07)
+- [x] **F5-T03** — Tela de mapa com a posição dos dois (P1, 1d, depende de: F5-T01, F5-T02, F1-T07)
   - Arquivos: `apps/mobile/app/(tabs)/map.tsx`.
   - Dúvida a perguntar: "F5-T03: qual mapa usar?" Opções: "react-native-maps com OpenStreetMap (Recomendado): sem chave de API do Google" / "react-native-maps com Google Maps: visual familiar, exige chave de API no Google Cloud".
   - Aceite: teste do componente com posições mockadas; checklist no aparelho.
@@ -310,6 +310,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
 | 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
 | 2026-12-13 | F5-T05 | O SOS envia a localização mesmo se o compartilhamento estiver pausado? | Sim, o SOS ignora a pausa (a pausa continua valendo para a localização comum) |
+| 2026-12-13 | F5-T03 | Qual mapa usar na tela de localização dos dois? | react-native-maps com OpenStreetMap (sem chave de API do Google) |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
