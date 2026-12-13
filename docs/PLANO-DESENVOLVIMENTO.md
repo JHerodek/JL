@@ -324,6 +324,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | C-T03 | Como sair de um pareamento que não terminou (código expirado ou resposta perdida)? | `/pairing/start` recria o casal se ele tiver só 1 pessoa e nenhum código válido (Recomendado) |
 | 2026-12-13 | C-T04 | O que o servidor faz com a última posição quando a pessoa pausa? | Apaga a posição e avisa o parceiro com `location:paused` (Recomendado), sem guardar nada enquanto pausado |
 | 2026-12-13 | C-T08 | A área +18 precisa carregar mensagens antigas ao rolar para cima, além de buscar o que chegou na queda? | Só sincronizar a queda (Recomendado): busca em páginas depois do cursor, sem limite de 50 e sem mudar a API; igual ao chat, que também não rola para trás |
+| 2026-12-13 | C-T11 | Como recuperar a chave da área +18 depois do pareamento? | Na própria área, depois da biometria: sem chave, botão 'Ler chave'; com chave, botão 'Chave' mostra o QR (Recomendado), com FLAG_SECURE e a chave só no SecureStore |
 
 ## 7. Estratégia de testes
 

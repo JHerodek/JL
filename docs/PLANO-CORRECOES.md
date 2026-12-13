@@ -88,7 +88,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: depois de juntar as mensagens dessas buscas, emita `message:read` para as do parceiro com `readAt === null`, com a mesma regra já usada em `onIncoming`. Não mude a regra de quando a tela conta como "vista".
   - Teste: `loadLatest` e `syncAfterLast` com mensagens do parceiro não lidas emitem `message:read`; as próprias e as já lidas não.
 
-- [ ] **C-T11** — Área +18: recuperar a chave depois do pareamento (P1, depende de: nenhuma)
+- [x] **C-T11** — Área +18: recuperar a chave depois do pareamento (P1, depende de: nenhuma)
   - Problema: em `apps/mobile/app/pair.tsx`, quem entra grava a sessão antes de ler o QR da chave. Se o app fechar ou o QR não for lido, a área mostra `noKey` (`apps/mobile/src/vault/VaultScreen.tsx`) e não existe como ler a chave depois. Quem criou só vê o QR uma vez.
   - Dúvida a perguntar: "C-T11: como recuperar a chave da área +18 depois do pareamento?" Opções:
     - "Na própria área, depois da biometria: quem não tem a chave vê 'Ler chave'; quem tem vê 'Mostrar chave' (Recomendado): usa o acesso secreto e a biometria que já existem, com FLAG_SECURE"

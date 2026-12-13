@@ -25,6 +25,9 @@ import { useSession } from '../auth/session';
 import { createVaultCipher, type SodiumCore } from '../crypto/cipher';
 import { expoSecretStore } from '../crypto/expo-secret-store';
 import { createVaultKeyStore } from '../crypto/key-store';
+import { KeyQrCode } from '../crypto/KeyQrCode';
+import { encodeKeyPayload } from '../crypto/key-exchange';
+import { acceptScannedVaultKey } from '../crypto/vault-key';
 import { loadSodium } from '../crypto/vault-sodium';
 import { AudioMessage } from '../media/AudioMessage';
 import { VideoMessage } from '../media/VideoMessage';
@@ -46,6 +49,7 @@ import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from '.
 import type { VaultPayload } from './vault-payload';
 import { holdAutoLock } from './auto-lock-guard';
 import { devicePhotoSource } from './photo-source.device';
+import { NoKeyPanel } from './NoKeyPanel';
 import { shouldCover } from './privacy-cover';
 
 interface VaultItem {
@@ -101,6 +105,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
   const [covered, setCovered] = useState(false);
+  const [showKey, setShowKey] = useState(false);
 
   // Fora do primeiro plano a tela vira só o fundo (privacy-cover.ts).
   useEffect(() => {
@@ -354,15 +359,21 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     setNotice(queue.pending().length > 0 ? strings.vault.queued : null);
   }
 
+  /** Leitura da chave do outro celular, na área sem chave: grava e carrega a chave na tela. */
+  async function handleScannedKey(text: string): Promise<boolean> {
+    if (!sodium) {
+      return false;
+    }
+    const accepted = await acceptScannedVaultKey(expoSecretStore, sodium, text);
+    if (accepted) {
+      const stored = await createVaultKeyStore(expoSecretStore, sodium).load();
+      setKey(stored ?? null);
+    }
+    return accepted;
+  }
+
   if (key === null) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.notice}>{strings.vault.noKey}</Text>
-        <Pressable accessibilityRole="button" onPress={onLock} style={styles.attach}>
-          <Text style={styles.button}>{strings.vault.lock}</Text>
-        </Pressable>
-      </View>
-    );
+    return <NoKeyPanel onScan={handleScannedKey} onLock={onLock} />;
   }
 
   const recording = recorder.state.phase === 'recording';
@@ -374,10 +385,23 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        {sodium && key ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowKey((current) => !current)}
+            style={styles.attach}
+          >
+            <Text style={styles.button}>
+              {showKey ? strings.vault.hideKey : strings.vault.showKey}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" onPress={onLock}>
           <Text style={styles.button}>{strings.vault.lock}</Text>
         </Pressable>
       </View>
+
+      {showKey && sodium && key ? <KeyQrCode value={encodeKeyPayload(sodium, key)} /> : null}
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
