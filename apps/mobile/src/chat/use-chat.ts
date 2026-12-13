@@ -16,7 +16,8 @@ const EMPTY_STATE: ChatState = { messages: [], pending: [], status: 'connecting'
 
 export interface ChatHandle {
   state: ChatState;
-  send(text: string): Promise<void>;
+  /** `true` quando a mensagem entrou na fila; `false` se o chat ainda não está pronto. */
+  send(text: string): Promise<boolean>;
   sendMedia(media: LocalMedia, caption?: string): Promise<void>;
 }
 
@@ -72,7 +73,11 @@ export function useChat(): ChatHandle {
   return {
     state,
     send: async (text: string) => {
-      await controller?.send(text);
+      if (!controller) {
+        return false;
+      }
+      await controller.send(text);
+      return true;
     },
     sendMedia: async (media: LocalMedia, caption?: string) => {
       await controller?.sendMedia(media, caption);

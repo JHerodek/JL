@@ -13,6 +13,7 @@ import {
 
 import { API_URL } from '../../src/config';
 import { useChat } from '../../src/chat/use-chat';
+import { COMPOSER_MAX_LENGTH, draftAfterSend } from '../../src/chat/draft';
 import { useSession } from '../../src/auth/session';
 import { AudioMessage } from '../../src/media/AudioMessage';
 import { mediaUrl } from '../../src/media/upload';
@@ -102,8 +103,8 @@ export default function ChatScreen() {
 
   async function handleSend() {
     const text = draft;
-    setDraft('');
-    await send(text);
+    const enqueued = await send(text);
+    setDraft((current) => draftAfterSend(current, text, enqueued));
   }
 
   async function handlePick(pick: () => Promise<PickResult>) {
@@ -246,6 +247,7 @@ export default function ChatScreen() {
           style={styles.input}
           value={draft}
           onChangeText={setDraft}
+          maxLength={COMPOSER_MAX_LENGTH}
           multiline
         />
         <Pressable
