@@ -1,5 +1,5 @@
 import type { Database } from 'better-sqlite3';
-import type { Message } from '@lj/shared';
+import type { MediaKind, Message } from '@lj/shared';
 
 import { AppError } from '../auth/errors.js';
 
@@ -16,11 +16,13 @@ interface MessageRow {
   createdAt: string;
   readAt: string | null;
   mediaId: string | null;
+  mediaKind: MediaKind | null;
 }
 
 const SELECT_MESSAGE = `
   SELECT seq, id, couple_id AS coupleId, sender_id AS senderId, text,
-         created_at AS createdAt, read_at AS readAt, media_id AS mediaId
+         created_at AS createdAt, read_at AS readAt, media_id AS mediaId,
+         (SELECT kind FROM media WHERE media.id = messages.media_id) AS mediaKind
   FROM messages`;
 
 function toMessage(row: MessageRow): Message {
@@ -31,6 +33,7 @@ function toMessage(row: MessageRow): Message {
     createdAt: row.createdAt,
     readAt: row.readAt,
     mediaId: row.mediaId,
+    mediaKind: row.mediaKind,
   };
 }
 

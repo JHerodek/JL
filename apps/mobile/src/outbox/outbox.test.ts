@@ -23,6 +23,7 @@ function fakeMessage(id: string, text: string): Message {
     createdAt: '2026-12-12T12:00:00.000Z',
     readAt: null,
     mediaId: null,
+    mediaKind: null,
   };
 }
 

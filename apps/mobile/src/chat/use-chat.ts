@@ -16,7 +16,7 @@ const EMPTY_STATE: ChatState = { messages: [], pending: [], status: 'connecting'
 export interface ChatHandle {
   state: ChatState;
   send(text: string): Promise<void>;
-  sendPhoto(media: LocalMedia, caption?: string): Promise<void>;
+  sendMedia(media: LocalMedia, caption?: string): Promise<void>;
 }
 
 /**
@@ -68,8 +68,8 @@ export function useChat(): ChatHandle {
     send: async (text: string) => {
       await controller?.send(text);
     },
-    sendPhoto: async (media: LocalMedia, caption?: string) => {
-      await controller?.sendPhoto(media, caption);
+    sendMedia: async (media: LocalMedia, caption?: string) => {
+      await controller?.sendMedia(media, caption);
     },
   };
 }

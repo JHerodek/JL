@@ -90,8 +90,8 @@ export class ChatController {
     await this.flush();
   }
 
-  /** Envia uma foto, com legenda opcional. Vai para a fila como qualquer mensagem. */
-  async sendPhoto(media: LocalMedia, caption = ''): Promise<void> {
+  /** Envia uma foto ou um áudio, com legenda opcional. Vai para a fila como qualquer mensagem. */
+  async sendMedia(media: LocalMedia, caption = ''): Promise<void> {
     await this.deps.outbox.enqueue(caption.trim(), media);
     this.setState({ pending: this.deps.outbox.pending() });
     await this.flush();
