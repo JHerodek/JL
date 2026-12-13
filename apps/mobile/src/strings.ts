@@ -35,6 +35,11 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  drawingScreen: {
+    clear: 'Limpar',
+    colorLabel: 'Cor do traço',
+    hint: 'Desenhe aqui. O que você fizer aparece no outro celular.',
+  },
   vaultKey: {
     qrTitle: 'Código de configuração',
     qrHint:
