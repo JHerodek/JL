@@ -230,3 +230,96 @@ describe('gateway da área +18 (vault:new)', () => {
     expect(deliveries).toBe(1);
   });
 });
+
+describe('gateway do SOS: quem dispara não recebe o próprio alarme', () => {
+  let db: Database.Database;
+  let app: FastifyInstance;
+  let url: string;
+  let couple: TestCouple;
+  const sockets: Socket[] = [];
+
+  const position = { latitude: -23.55, longitude: -46.63, takenAt: TEST_NOW.toISOString() };
+
+  beforeEach(async () => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+    couple = createTestCouple(db);
+    app = await buildApp({ db, logger: false, now: () => TEST_NOW });
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const address = app.server.address();
+    if (typeof address !== 'object' || address === null) {
+      throw new Error('servidor sem porta');
+    }
+    url = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    for (const socket of sockets.splice(0)) {
+      socket.disconnect();
+    }
+    await app.close();
+    db.close();
+  });
+
+  /** Ana com dois aparelhos (um dispara o SOS, outro é o dela também) e João com um. */
+  async function connectThree(): Promise<{ anaSos: Socket; anaOther: Socket; joao: Socket }> {
+    const anaSos = connect(url, couple.ana.token);
+    const anaOther = connect(url, couple.ana.token);
+    const joao = connect(url, couple.joao.token);
+    sockets.push(anaSos, anaOther, joao);
+    await Promise.all([waitConnected(anaSos), waitConnected(anaOther), waitConnected(joao)]);
+    return { anaSos, anaOther, joao };
+  }
+
+  function collect(socket: Socket, name: string): unknown[] {
+    const received: unknown[] = [];
+    socket.on(name, (payload: unknown) => {
+      received.push(payload);
+    });
+    return received;
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+  it('sos:trigger de A chega ao parceiro e não ao outro aparelho de A', async () => {
+    const { anaSos, anaOther, joao } = await connectThree();
+    const onOwnOther = collect(anaOther, SOCKET_EVENTS.sosTrigger);
+    const onPartner = collect(joao, SOCKET_EVENTS.sosTrigger);
+
+    const ack = await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+    await settle();
+
+    expect(ack).toMatchObject({ data: { status: 'active' } });
+    expect(onPartner).toHaveLength(1);
+    expect(onPartner[0]).toMatchObject({ status: 'active' });
+    expect(onOwnOther).toEqual([]);
+  });
+
+  it('sos:location de A chega ao parceiro e não ao outro aparelho de A', async () => {
+    const { anaSos, anaOther, joao } = await connectThree();
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+    const onOwnOther = collect(anaOther, SOCKET_EVENTS.sosLocation);
+    const onPartner = collect(joao, SOCKET_EVENTS.sosLocation);
+
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosLocation, { ...position, latitude: -23.6 });
+    await settle();
+
+    expect(onPartner).toHaveLength(1);
+    expect(onPartner[0]).toMatchObject({ latitude: -23.6, status: 'active' });
+    expect(onOwnOther).toEqual([]);
+  });
+
+  it('sos:resolve de A chega ao parceiro e não ao outro aparelho de A', async () => {
+    const { anaSos, anaOther, joao } = await connectThree();
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosTrigger, position);
+    const onOwnOther = collect(anaOther, SOCKET_EVENTS.sosResolve);
+    const onPartner = collect(joao, SOCKET_EVENTS.sosResolve);
+
+    await anaSos.emitWithAck(SOCKET_EVENTS.sosResolve, {});
+    await settle();
+
+    expect(onPartner).toHaveLength(1);
+    expect(onPartner[0]).toMatchObject({ status: 'resolved' });
+    expect(onOwnOther).toEqual([]);
+  });
+});

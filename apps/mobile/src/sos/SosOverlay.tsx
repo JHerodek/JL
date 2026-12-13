@@ -25,7 +25,7 @@ export function SosOverlay() {
   const openedFor = useRef<string | undefined>(undefined);
   const showBanner = state.status === 'active' || state.error !== undefined;
 
-  useSosReceiver(session?.token);
+  useSosReceiver(session?.token, session?.userId);
 
   useEffect(() => {
     void ensureSosAlarmChannel(strings.sosAlert.channelName).catch(() => undefined);
