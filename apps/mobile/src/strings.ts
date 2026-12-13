@@ -8,6 +8,16 @@ export const strings = {
     map: 'Mapa',
   },
   comingSoon: 'Em breve.',
+  vaultKey: {
+    qrTitle: 'Chave da área escondida',
+    qrHint:
+      'Mostre este código ao outro celular, presencialmente. A chave não passa pelo servidor.',
+    scanTitle: 'Leia o código do outro celular',
+    scanHint: 'Aponte a câmera para o QR mostrado no outro celular.',
+    permissionNeeded: 'Precisamos da câmera para ler o código.',
+    permissionButton: 'Permitir câmera',
+    invalidCode: 'Esse código não é a chave da área. Tente de novo.',
+  },
   pair: {
     title: 'Vamos parear os celulares',
     createTab: 'Criar casal',
