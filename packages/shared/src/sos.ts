@@ -26,5 +26,13 @@ export const sosAlertSchema = z
   })
   .strict();
 
+/** `sos:state`: alertas ativos do parceiro no momento da conexão. Lista vazia também é informação. */
+export const sosStatePayloadSchema = z
+  .object({
+    alerts: z.array(sosAlertSchema),
+  })
+  .strict();
+
 export type SosPositionPayload = z.infer<typeof sosPositionPayloadSchema>;
+export type SosStatePayload = z.infer<typeof sosStatePayloadSchema>;
 export type SosAlert = z.infer<typeof sosAlertSchema>;

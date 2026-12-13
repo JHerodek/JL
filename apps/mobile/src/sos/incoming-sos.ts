@@ -1,4 +1,7 @@
-import { sosAlertSchema, type SosAlert } from '@lj/shared';
+import { sosAlertSchema, sosStatePayloadSchema, type SosAlert } from '@lj/shared';
+
+/** Eventos de SOS do parceiro: `state` é a lista de alertas ativos ao conectar (`sos:state`). */
+export type IncomingSosEvent = 'trigger' | 'location' | 'resolve' | 'state';
 
 /** SOS recebido do parceiro. `ringing`: alerta ativo; `updates` conta as posições novas depois do disparo. */
 export type IncomingSos =
@@ -27,10 +30,14 @@ function alertFromPartner(payload: unknown, ownUserId: string): SosAlert | undef
  */
 export function applyIncomingSos(
   state: IncomingSos,
-  event: 'trigger' | 'location' | 'resolve',
+  event: IncomingSosEvent,
   payload: unknown,
   ownUserId: string,
 ): IncomingSos {
+  if (event === 'state') {
+    return applyPartnerState(state, payload, ownUserId);
+  }
+
   const alert = alertFromPartner(payload, ownUserId);
   if (!alert) {
     return state;
@@ -62,6 +69,31 @@ export function applyIncomingSos(
   }
   if (state.status !== 'none' && state.alert.id === alert.id) {
     return { status: 'ended', alert };
+  }
+  return state;
+}
+
+/**
+ * Lista de alertas ativos do parceiro, enviada ao conectar. Se a tela mostra um alarme que não está
+ * mais na lista, ele foi encerrado durante a queda; se não há alarme na tela e a lista tem um, ele
+ * passa a tocar. Alertas do próprio usuário são ignorados.
+ */
+function applyPartnerState(state: IncomingSos, payload: unknown, ownUserId: string): IncomingSos {
+  const parsed = sosStatePayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return state;
+  }
+  const partnerAlerts = parsed.data.alerts.filter(
+    (alert) => alert.userId !== ownUserId && alert.status === 'active',
+  );
+
+  if (state.status === 'ringing') {
+    const stillActive = partnerAlerts.some((alert) => alert.id === state.alert.id);
+    return stillActive ? state : { status: 'ended', alert: { ...state.alert, status: 'resolved' } };
+  }
+  if (state.status === 'none') {
+    const [first] = partnerAlerts;
+    return first ? { status: 'ringing', alert: first, updates: 0 } : state;
   }
   return state;
 }

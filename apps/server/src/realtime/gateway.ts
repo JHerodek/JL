@@ -126,13 +126,14 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
     socket.emit(SOCKET_EVENTS.listState, listItems(db, { coupleId: socket.data.auth.coupleId }));
     socket.emit(SOCKET_EVENTS.moodState, listMoods(db, { coupleId: socket.data.auth.coupleId }));
 
-    // Alerta de SOS do parceiro ainda ativo: quem conecta agora (app fechado antes) também recebe.
-    for (const alert of activeAlertsOfPartner(db, {
-      coupleId: socket.data.auth.coupleId,
-      userId: socket.data.auth.userId,
-    })) {
-      socket.emit(SOCKET_EVENTS.sosTrigger, alert);
-    }
+    // Estado do SOS do parceiro: quem conecta recebe os alertas ativos, mesmo com a lista vazia,
+    // para o app encerrar um alarme que ficou tocando durante uma queda de conexão.
+    socket.emit(SOCKET_EVENTS.sosState, {
+      alerts: activeAlertsOfPartner(db, {
+        coupleId: socket.data.auth.coupleId,
+        userId: socket.data.auth.userId,
+      }),
+    });
 
     socket.on(SOCKET_EVENTS.locationUpdate, (payload: unknown, ack?: unknown) => {
       handle(

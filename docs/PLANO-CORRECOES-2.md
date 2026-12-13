@@ -49,7 +49,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Teste: teste de `app.config.ts` com a variável definida e sem ela (o plugin recebe a chave; sem ela, há o aviso).
   - Checklist no aparelho: com a chave, a aba Mapa e a tela de SOS abrem e mostram o mapa.
 
-- [ ] **R-T04** — SOS: o alarme continua tocando se o "Estou bem" chegou durante uma queda de conexão (P0, confirmado, depende de: nenhuma)
+- [x] **R-T04** — SOS: o alarme continua tocando se o "Estou bem" chegou durante uma queda de conexão (P0, confirmado, depende de: nenhuma)
   - Problema: ao conectar (`apps/server/src/realtime/gateway.ts`, laço que emite `sos:trigger` para cada alerta ativo do parceiro), o servidor só manda alertas ativos. Nunca diz "não há mais alerta". O app (`apps/mobile/src/sos/incoming-sos.ts`, `incoming-store.ts`) não zera o estado ao reconectar, e o `sos:resolve` perdido nunca é reenviado.
   - Cenário: queda de rede durante o SOS; o parceiro toca "Estou bem"; ao reconectar, a tela cheia continua com o alarme até o app ser reiniciado.
   - Correção:

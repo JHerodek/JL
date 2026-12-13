@@ -226,17 +226,18 @@ describe('SOS no servidor', () => {
     await vi.waitFor(() => expect(pushed).toHaveLength(2));
   });
 
-  it('quem conecta depois do disparo recebe o alerta ativo do parceiro', async () => {
+  it('quem conecta depois do disparo recebe em sos:state o alerta ativo do parceiro', async () => {
     const ana = client(couple.ana.token);
     await opened(ana);
     await ana.emitWithAck(SOCKET_EVENTS.sosTrigger, position(-23.55));
 
     const joao = client(couple.joao.token);
-    const replayed = nextEvent<SosAlert>(joao, SOCKET_EVENTS.sosTrigger);
+    const state = nextEvent<{ alerts: SosAlert[] }>(joao, SOCKET_EVENTS.sosState);
     await opened(joao);
 
-    expect((await replayed).status).toBe('active');
-    expect((await replayed).latitude).toBe(-23.55);
+    const { alerts } = await state;
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ status: 'active', latitude: -23.55 });
   });
 
   it('recusa payload fora do formato', async () => {
