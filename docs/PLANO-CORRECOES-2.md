@@ -118,7 +118,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: no upload, grave o stream direto no arquivo final (via arquivo temporário e `rename`), contando os bytes e abortando acima do limite; no download, `createReadStream`, mantendo o suporte a `Range` se já existir. Mesmo comportamento externo: status, cabeçalhos e limites.
   - Teste: os testes atuais da mídia da área continuam passando; upload acima do limite dá o mesmo erro de hoje e não deixa arquivo parcial.
 
-- [ ] **R-T14** — Listas: o texto some quando o envio falha (P2, confirmado, depende de: nenhuma)
+- [x] **R-T14** — Listas: o texto some quando o envio falha (P2, confirmado, depende de: nenhuma)
   - Problema: `apps/mobile/src/lists/ListsSection.tsx` limpa o campo antes de saber se `send` deu certo. Sem conexão o texto some; se o ack só deu timeout, digitar de novo cria um item duplicado.
   - Correção: limpe o campo só quando o envio der certo; em falha, mantenha o texto e mostre o erro já usado no projeto (`strings.ts`).
   - Teste: com `send` falhando, o texto continua no campo.
