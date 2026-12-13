@@ -16,6 +16,7 @@ apps/mobile/ios/
 *.jks
 *.pem
 google-services.json
+deploy/fcm-service-account.json
 
 # Dados locais
 data/
