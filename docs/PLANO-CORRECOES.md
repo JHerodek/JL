@@ -99,7 +99,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
 
 ### P2
 
-- [ ] **C-T12** — Área +18: não fechar durante o pedido de permissão do microfone (P2, verificar no aparelho, depende de: nenhuma)
+- [x] **C-T12** — Área +18: não fechar durante o pedido de permissão do microfone (P2, verificar no aparelho, depende de: nenhuma)
   - Problema: em `apps/mobile/src/vault/VaultScreen.tsx`, a gravação de áudio não está dentro de `holdAutoLock` (`auto-lock-guard.ts`), ao contrário de foto e vídeo. No Android, a caixa de permissão manda o app para `background` e a área fecha.
   - Correção: envolva o pedido de permissão e o `recorder.start()` em `holdAutoLock`, como já é feito para foto e vídeo.
   - Teste: o fluxo de gravação passa por `holdAutoLock`.
