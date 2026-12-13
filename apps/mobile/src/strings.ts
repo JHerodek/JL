@@ -35,6 +35,10 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  location: {
+    notificationTitle: 'LJ',
+    notificationBody: 'Compartilhando sua localização com o outro celular.',
+  },
   widget: {
     empty: 'Ainda sem desenho',
   },

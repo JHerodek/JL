@@ -35,6 +35,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      'expo-location',
+      {
+        locationAlwaysAndWhenInUsePermission:
+          'O LJ compartilha sua localização com o outro celular, inclusive com o app fechado.',
+        isAndroidBackgroundLocationEnabled: true,
+        isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    [
       'react-native-android-widget',
       {
         widgets: [

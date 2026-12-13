@@ -1,6 +1,7 @@
 export * from './auth.js';
 export * from './crypto-envelope.js';
 export * from './drawing.js';
+export * from './location.js';
 export * from './events.js';
 export * from './media.js';
 export * from './messages.js';
