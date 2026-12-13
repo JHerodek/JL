@@ -23,6 +23,11 @@ function message(
   return { id, senderId, text, createdAt: T0, readAt, mediaId: null, mediaKind: null };
 }
 
+/** Mesma mensagem com outro horário de criação (a ordem do histórico depende dele). */
+function at(base: Message, createdAt: string): Message {
+  return { ...base, createdAt };
+}
+
 /** Socket falso: guarda os listeners e permite disparar eventos como se viessem do servidor. */
 function fakeSocket() {
   const listeners = new Map<string, Array<(payload?: unknown) => void>>();
@@ -134,7 +139,12 @@ describe('ChatController', () => {
   });
 
   it('carrega páginas anteriores ao topo, na ordem, sem duplicar, e para no início', async () => {
-    const history = Array.from({ length: 120 }, (_, i) => message(randomUUID(), PARTNER, `m${i}`));
+    const history = Array.from({ length: 120 }, (_, i) =>
+      at(
+        message(randomUUID(), PARTNER, `m${i}`),
+        new Date(Date.parse(T0) + i * 1000).toISOString(),
+      ),
+    );
     const { controller, listMessages } = setup({ history, connected: true });
     await controller.start();
     expect(controller.getState().messages[0]?.text).toBe('m70');
@@ -158,7 +168,12 @@ describe('ChatController', () => {
   });
 
   it('falha ao carregar anteriores mostra aviso, sem travar a próxima tentativa', async () => {
-    const history = Array.from({ length: 60 }, (_, i) => message(randomUUID(), PARTNER, `m${i}`));
+    const history = Array.from({ length: 60 }, (_, i) =>
+      at(
+        message(randomUUID(), PARTNER, `m${i}`),
+        new Date(Date.parse(T0) + i * 1000).toISOString(),
+      ),
+    );
     const { controller, listMessages } = setup({ history, connected: true });
     await controller.start();
 
@@ -170,6 +185,28 @@ describe('ChatController', () => {
 
     await controller.loadOlder();
     expect(controller.getState().messages).toHaveLength(60);
+  });
+
+  it('mantém a ordem cronológica quando uma mensagem chega por socket durante a busca inicial', async () => {
+    const older = { ...message(M1, PARTNER, 'antiga'), createdAt: '2026-12-12T11:00:00.000Z' };
+    const newer = { ...message(M2, PARTNER, 'nova'), createdAt: '2026-12-12T13:00:00.000Z' };
+    const { controller, socket, listMessages } = setup({ connected: false });
+
+    let resolvePage: (value: ListMessagesResponse) => void = () => undefined;
+    listMessages.mockImplementationOnce(
+      () =>
+        new Promise<ListMessagesResponse>((resolve) => {
+          resolvePage = resolve;
+        }),
+    );
+
+    const started = controller.start();
+    await flush();
+    socket.emit('message:new', newer);
+    resolvePage({ messages: [older] });
+    await started;
+
+    expect(controller.getState().messages.map((m) => m.text)).toEqual(['antiga', 'nova']);
   });
 
   it('envia a mensagem pelo socket e a mostra como confirmada', async () => {
@@ -187,7 +224,7 @@ describe('ChatController', () => {
   });
 
   it('sem conexão guarda a mensagem na fila e envia ao reconectar, na ordem', async () => {
-    const history = [message(M1, PARTNER, 'oi')];
+    const history = [at(message(M1, PARTNER, 'oi'), '2026-12-12T11:00:00.000Z')];
     const { controller, socket, listMessages } = setup({ history, connected: false });
     await controller.start();
 
@@ -198,7 +235,7 @@ describe('ChatController', () => {
 
     // Reconecta: o servidor recebeu uma mensagem do parceiro nesse meio tempo.
     socket.connected = true;
-    history.push(message(M2, PARTNER, 'voltei'));
+    history.push(at(message(M2, PARTNER, 'voltei'), '2026-12-12T11:30:00.000Z'));
     socket.emit('connect');
     await flush();
     await flush();
