@@ -31,6 +31,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         backgroundColor: '#FFFFFF',
       },
       predictiveBackGestureEnabled: false,
+      // Sem ela, o Android não lista o LJ em "Acesso ao Não Perturbe" e o alarme de SOS não fura o modo.
+      permissions: ['android.permission.ACCESS_NOTIFICATION_POLICY'],
     },
     plugins: [
       'expo-router',
