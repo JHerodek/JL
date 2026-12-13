@@ -29,6 +29,8 @@ export interface BuildAppOptions {
   mediaDir?: string;
   /** Envio de push. Sem ele (desenvolvimento, testes) o servidor não avisa ninguém. */
   push?: PushSender;
+  /** Janela do aviso silencioso do desenho, em ms (testes usam valor curto). */
+  drawingPushDelayMs?: number;
   /** Destino dos logs (testes verificam o que sai). Padrão: stdout. */
   logStream?: Writable;
 }
@@ -51,6 +53,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     mediaDir = 'data/media',
     push,
     logStream,
+    drawingPushDelayMs,
   } = options;
   const app = Fastify({ logger: logger ? loggerOptions(logStream) : false });
 
@@ -107,6 +110,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     db,
     now,
     ...(push ? { push } : {}),
+    ...(drawingPushDelayMs !== undefined ? { drawingPushDelayMs } : {}),
     logError: (message, error) => app.log.error({ err: serializeError(error) }, message),
   });
   // io.close() fecharia o servidor HTTP que o Fastify também fecha; aqui basta
