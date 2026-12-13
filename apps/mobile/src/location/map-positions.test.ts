@@ -1,4 +1,10 @@
-import { applyLocationState, applyLocationUpdate, markersFor, regionFor } from './map-positions';
+import {
+  applyLocationPaused,
+  applyLocationState,
+  applyLocationUpdate,
+  markersFor,
+  regionFor,
+} from './map-positions';
 
 const ana = {
   userId: 'ana',
@@ -63,5 +69,28 @@ describe('posições do casal no mapa', () => {
     const region = regionFor(markersFor(same, 'ana'));
     expect(region?.latitudeDelta).toBe(0.01);
     expect(region?.longitudeDelta).toBe(0.01);
+  });
+});
+
+describe('pausa do parceiro (location:paused)', () => {
+  it('tira a posição do parceiro do mapa e mantém a própria', () => {
+    const state = applyLocationUpdate(applyLocationUpdate({}, ana), joao);
+
+    const next = applyLocationPaused(state, { userId: 'joao' });
+
+    expect(next).toEqual({ ana });
+  });
+
+  it('pausa de quem não está no mapa não muda nada', () => {
+    const state = applyLocationUpdate({}, ana);
+
+    expect(applyLocationPaused(state, { userId: 'joao' })).toBe(state);
+  });
+
+  it('payload fora do formato é ignorado', () => {
+    const state = applyLocationUpdate({}, ana);
+
+    expect(applyLocationPaused(state, { latitude: -23.55 })).toBe(state);
+    expect(applyLocationPaused(state, { userId: 'joao', latitude: -23.55 })).toBe(state);
   });
 });

@@ -22,3 +22,22 @@ export async function sendLocationOnce(
     socket.disconnect();
   }
 }
+
+/**
+ * Pede ao servidor para apagar a última posição (pausa). Devolve se o servidor confirmou.
+ * Pausar no aparelho não depende disto: a leitura local para de qualquer jeito.
+ */
+export async function sendLocationPauseOnce(session: {
+  baseUrl: string;
+  token: string;
+}): Promise<boolean> {
+  const socket = openRealtime(session.baseUrl, session.token);
+  try {
+    const ack = socketAckSchema.parse(await socket.emitWithAck(SOCKET_EVENTS.locationPause, {}));
+    return 'data' in ack;
+  } catch {
+    return false;
+  } finally {
+    socket.disconnect();
+  }
+}

@@ -1,4 +1,9 @@
-import { locationEntrySchema, locationStateSchema, type LocationEntry } from '@lj/shared';
+import {
+  locationEntrySchema,
+  locationPausedSchema,
+  locationStateSchema,
+  type LocationEntry,
+} from '@lj/shared';
 
 /** Última posição de cada pessoa do casal, pela id de quem enviou. */
 export type PositionsState = Readonly<Record<string, LocationEntry>>;
@@ -40,6 +45,16 @@ export function applyLocationUpdate(state: PositionsState, payload: unknown): Po
     return state;
   }
   return { ...state, [parsed.data.userId]: parsed.data };
+}
+
+/** `location:paused`: a pessoa pausou e o servidor apagou a posição dela. Tira o marcador. */
+export function applyLocationPaused(state: PositionsState, payload: unknown): PositionsState {
+  const parsed = locationPausedSchema.safeParse(payload);
+  if (!parsed.success || !(parsed.data.userId in state)) {
+    return state;
+  }
+  const { userId } = parsed.data;
+  return Object.fromEntries(Object.entries(state).filter(([id]) => id !== userId));
 }
 
 /** Marcadores do casal: o próprio aparelho primeiro, depois o parceiro. */
