@@ -268,17 +268,17 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 Executada por `/validar-e-limpar`. Todas as tarefas abaixo dependem de **todas** as tarefas F1 a F6.
 
-- [ ] **FV-T01** — Validação inicial (linha de base) (P0, depende de: F1-T01 … F6-T04)
+- [x] **FV-T01** — Validação inicial (linha de base) (P0, depende de: F1-T01 … F6-T04)
   - Aceite: resultado de `npm run lint`, `npm run typecheck`, `npm test` e `npm run build -w apps/server` registrado no PR.
-- [ ] **FV-T02** — Remover código morto: arquivos, funções, exports, dependências, rotas e eventos sem uso (P1, depende de: FV-T01)
+- [x] **FV-T02** — Remover código morto: arquivos, funções, exports, dependências, rotas e eventos sem uso (P1, depende de: FV-T01)
   - Aceite: validações passam como na linha de base.
-- [ ] **FV-T03** — Remover ou atualizar documentos obsoletos ou duplicados (P2, depende de: FV-T01)
+- [x] **FV-T03** — Remover ou atualizar documentos obsoletos ou duplicados (P2, depende de: FV-T01)
   - Aceite: nenhum doc descreve código inexistente; validações passam.
-- [ ] **FV-T04** — Migração reversível removendo tabelas, colunas e índices sem uso (P2, depende de: FV-T01)
+- [x] **FV-T04** — Migração reversível removendo tabelas, colunas e índices sem uso (P2, depende de: FV-T01)
   - Aceite: migração com `up` e `down` testada em banco temporário; instruções de backup e aplicação no PR. Nada aplicado em produção.
-- [ ] **FV-T05** — Organizar pastas, nomes e arquivos (P2, depende de: FV-T02)
+- [x] **FV-T05** — Organizar pastas, nomes e arquivos (P2, depende de: FV-T02)
   - Aceite: nomes conforme `.claude/rules/code-style.md`; validações passam.
-- [ ] **FV-T06** — Validação final comparada com a linha de base (P0, depende de: FV-T02, FV-T03, FV-T04, FV-T05)
+- [x] **FV-T06** — Validação final comparada com a linha de base (P0, depende de: FV-T02, FV-T03, FV-T04, FV-T05)
   - Aceite: tudo que passava na FV-T01 continua passando; PR com inventário aberto.
 
 ## 6. Decisões tomadas
@@ -319,6 +319,8 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F6-T03 | Quais humores existem e como o parceiro os vê? | Seis opções fixas (Feliz, Tranquilo(a), Cansado(a), Triste, Animado(a), Estressado(a)); última escolha de cada um, sem histórico; tocar de novo limpa. Tomada pelo Claude na implementação, sem pergunta |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 | 2026-12-13 | F5-T06 | A F5-T06 fecha agora, com a tela cheia nativa com o app fechado como checklist no aparelho? | Sim, marcada como concluída: o critério de código é coberto pelos testes; a tela cheia com app fechado é checada no aparelho |
+| 2026-12-13 | FV-T02 | Remover `components/Header.tsx`, sem nenhum uso? | Remover |
+| 2026-12-13 | FV-T04 | Remover a tabela `app_meta`, sem uso no código? | Manter (custo zero; sem migração) |
 
 ## 7. Estratégia de testes
 
