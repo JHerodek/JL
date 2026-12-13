@@ -2,6 +2,8 @@
 
 Correções da revisão de código feita em 2026-12-13 por dois agentes independentes (servidor + `packages/shared` e app). Os achados vêm de leitura do código; os marcados "confirmado" foram conferidos linha a linha. Na revisão, testes, lint e typecheck não rodaram porque não havia `node_modules`.
 
+Há complementos para algumas tarefas deste plano e tarefas novas (`R-Txx`) em `docs/PLANO-CORRECOES-2.md`, da segunda revisão. Ao executar uma `C-Txx`, confira os complementos lá.
+
 Execução: `/executar-correcoes` (Haiku), uma tarefa por vez, um PR draft por tarefa, empilhados. Regras de dúvidas: `.claude/rules/asking-questions.md`. Decisões vão para a tabela "Decisões tomadas" de `docs/PLANO-DESENVOLVIMENTO.md`.
 
 ## Como ler cada tarefa
