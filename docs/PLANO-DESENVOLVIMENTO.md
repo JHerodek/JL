@@ -180,7 +180,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Visual: tema invertido (`docs/DESIGN.md` seção 4) aplicado só nas telas da área.
   - Aceite: testes garantem que nada é salvo via `MediaLibrary` e que o cache é apagado ao fechar; revisão do `privacy-auditor` no PR; teste que as telas da área usam o tema `inverted` e voltam ao `light` ao sair; checklist: print bloqueado, sem preview nos recentes, sem preview na notificação.
 
-- [ ] **F3-T05** — Áudio e vídeo da área +18 cifrados, com a mesma regra de mídia da F3-T04 (P0, 1.5d, depende de: F3-T04, F2-T03, F2-T04)
+- [x] **F3-T05** — Áudio e vídeo da área +18 cifrados, com a mesma regra de mídia da F3-T04 (P0, 1.5d, depende de: F3-T04, F2-T03, F2-T04)
   - Arquivos: `apps/mobile/src/vault/`, `apps/server/src/vault/`, `packages/shared/src/vault.ts`.
   - Aceite: teste de ida e volta da mídia cifrada; teste de que o servidor só guarda bytes opacos; limite de tamanho igual ao da mídia comum; nada vai para a galeria; checklist no aparelho com gravação e reprodução dentro da área.
 
@@ -306,6 +306,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F1-T07 | A tela da área usa o tema invertido agora? | Sim, neste PR; `#FFFFFF` e demais cores fixas saíram de `VaultScreen.tsx` |
 | 2026-12-13 | F1-T07 | Qual texto a notificação comum mostra? | "Nova mensagem" para todos os tipos, sem nome, tipo nem conteúdo (privacy.md) |
 | 2026-12-13 | F3-T07 | O que fazer com os achados de privacidade não bloqueantes? | Tarefa F3-T07 de hardening: overlay no segundo plano, URLs de mídia fora dos logs e log de erro 500 |
+| 2026-12-13 | F3-T05 | Como tocar áudio e vídeo da área (o player precisa de arquivo)? | Decifrado sob demanda num arquivo temporário privado do cache, apagado ao sair da área (privacy.md); limite de tamanho por tipo no servidor (`?kind=`), igual à mídia comum |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes

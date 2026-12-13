@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { usePreventScreenCapture } from 'expo-screen-capture';
-import { SOCKET_EVENTS, socketAckSchema, vaultMessageSchema, type VaultMessage } from '@lj/shared';
+import {
+  SOCKET_EVENTS,
+  socketAckSchema,
+  vaultMessageSchema,
+  type MediaKind,
+  type VaultMessage,
+} from '@lj/shared';
 
 import { API_URL } from '../config';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
@@ -11,22 +17,21 @@ import { createVaultCipher, type SodiumCore } from '../crypto/cipher';
 import { expoSecretStore } from '../crypto/expo-secret-store';
 import { createVaultKeyStore } from '../crypto/key-store';
 import { loadSodium } from '../crypto/vault-sodium';
-import { pickPhotoFromLibrary } from '../media/picker';
+import { AudioMessage } from '../media/AudioMessage';
+import { VideoMessage } from '../media/VideoMessage';
+import { pickPhotoFromLibrary, recordVideo, type PickResult } from '../media/picker';
+import { useVoiceRecorder } from '../media/use-voice-recorder';
+import type { LocalMedia } from '../outbox/outbox';
 import { openRealtime, type RealtimeSocket } from '../chat/realtime';
 import { newId } from '../lib/uuid';
 import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
-import {
-  openVaultMessage,
-  openVaultPhoto,
-  photoDataUri,
-  sealVaultPhoto,
-  sealVaultPhotoMessage,
-  sealVaultText,
-} from './vault-flow';
-import type { VaultPayload, VaultPhotoMimeType } from './vault-payload';
+import { devicePrivateFileSink } from './private-files.device';
+import { createPrivateFiles } from './private-files';
+import { sealAttachment } from './vault-attachments';
+import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
+import type { VaultPayload } from './vault-payload';
 import { holdAutoLock } from './auto-lock-guard';
-import { withPhotoBytes } from './photo-source';
 import { devicePhotoSource } from './photo-source.device';
 
 interface VaultItem {
@@ -36,10 +41,20 @@ interface VaultItem {
   payload: VaultPayload;
 }
 
+/** Extensão do arquivo temporário de reprodução, pelo MIME da mídia. */
+const EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
+  'audio/mp4': 'm4a',
+  'audio/aac': 'aac',
+  'audio/ogg': 'ogg',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+};
+
 /**
- * Tela da área +18 (F3-T04). Mensagens e fotos ficam cifradas no servidor; aqui são abertas
- * só em memória. Tela com FLAG_SECURE: sem print e sem preview nos recentes. Usa o tema
- * invertido (DESIGN.md seção 4) só dentro da área.
+ * Tela da área +18 (F3-T04 e F3-T05). Mensagens e mídia ficam cifradas no servidor; aqui são
+ * abertas só em memória, exceto áudio e vídeo, que o player precisa ler de um arquivo: esses
+ * ficam no cache privado e são apagados ao sair da área. Tela com FLAG_SECURE: sem print e sem
+ * preview nos recentes. Usa o tema invertido (DESIGN.md seção 4) só dentro da área.
  */
 export function VaultScreen({ onLock }: { onLock: () => void }) {
   return (
@@ -61,10 +76,20 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const [sodium, setSodium] = useState<SodiumCore | null>(null);
   const [key, setKey] = useState<Uint8Array | null | undefined>(undefined);
   const [items, setItems] = useState<VaultItem[]>([]);
-  const [photos, setPhotos] = useState<Record<string, string>>({});
+  /** Foto como data URI, e áudio/vídeo como endereço do arquivo temporário, por id da mensagem. */
+  const [opened, setOpened] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const socketRef = useRef<RealtimeSocket | null>(null);
+  const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
+  const recorder = useVoiceRecorder();
+
+  // Ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os arquivos temporários.
+  useEffect(() => {
+    return () => {
+      void privateFiles.clear();
+    };
+  }, [privateFiles]);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,19 +156,19 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     }
     const cipher = createVaultCipher(sodium);
     for (const item of items) {
-      if (item.payload.type !== 'photo' || photos[item.id]) {
+      if (item.payload.type !== 'photo' || opened[item.id]) {
         continue;
       }
       const photo = item.payload;
       downloadVaultMedia({ baseUrl, token }, photo.mediaId)
-        .then((ciphertext) => openVaultPhoto(cipher, sodium, key, photo, ciphertext))
+        .then((ciphertext) => openVaultMedia(cipher, sodium, key, photo, ciphertext))
         .then((bytes) => {
           const uri = photoDataUri(sodium, photo.mimeType, bytes);
-          setPhotos((current) => ({ ...current, [item.id]: uri }));
+          setOpened((current) => ({ ...current, [item.id]: uri }));
         })
         .catch(() => setNotice(strings.vault.photoFailed));
     }
-  }, [items, photos, sodium, key, token, baseUrl]);
+  }, [items, opened, sodium, key, token, baseUrl]);
 
   async function sendText() {
     const text = draft.trim();
@@ -155,29 +180,88 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     setDraft('');
   }
 
-  async function sendPhoto() {
+  /** Cifra e envia um arquivo do aparelho. A cópia do cache é apagada depois. */
+  async function sendMedia(media: LocalMedia, kind: MediaKind) {
     if (!sodium || !key || !token) {
       return;
     }
-    const picked = await holdAutoLock(() => pickPhotoFromLibrary());
-    if (picked.kind !== 'picked') {
-      if (picked.kind !== 'cancelled') {
+    try {
+      const envelope = await sealAttachment(
+        {
+          cipher: createVaultCipher(sodium),
+          sodium,
+          key,
+          source: devicePhotoSource,
+          upload: (ciphertext, mediaKind) =>
+            uploadVaultMedia({ baseUrl, token }, ciphertext, mediaKind),
+        },
+        media,
+        kind,
+      );
+      if (!envelope) {
         setNotice(strings.vault.sendFailed);
+        return;
+      }
+      await emit(envelope, true);
+    } catch {
+      setNotice(strings.vault.sendFailed);
+    }
+  }
+
+  async function sendPhoto() {
+    const picked = await holdAutoLock(() => pickPhotoFromLibrary());
+    if (picked.kind === 'picked') {
+      await sendMedia(picked.media, 'image');
+    } else if (picked.kind !== 'cancelled') {
+      setNotice(strings.vault.sendFailed);
+    }
+  }
+
+  async function toggleAudio() {
+    if (recorder.state.phase !== 'recording') {
+      const started = await recorder.start();
+      if (started === 'denied') {
+        setNotice(strings.vault.micDenied);
       }
       return;
     }
+    const media = await recorder.stop();
+    if (media) {
+      await sendMedia(media, 'audio');
+    }
+  }
+
+  async function sendVideo() {
+    const picked: PickResult = await holdAutoLock(() => recordVideo());
+    if (picked.kind === 'picked') {
+      await sendMedia(picked.media, 'video');
+    } else if (picked.kind === 'too_long') {
+      setNotice(strings.vault.videoTooLong);
+    } else if (picked.kind === 'too_large') {
+      setNotice(strings.vault.videoTooLarge);
+    } else if (picked.kind !== 'cancelled') {
+      setNotice(strings.vault.sendFailed);
+    }
+  }
+
+  /** Baixa e decifra um áudio ou vídeo, e grava num arquivo temporário privado para o player. */
+  async function openFile(item: VaultItem) {
+    const attachment = item.payload;
+    if (!sodium || !key || !token) {
+      return;
+    }
+    if (attachment.type !== 'audio' && attachment.type !== 'video') {
+      return;
+    }
+    const extension = EXTENSION_BY_MIME[attachment.mimeType] ?? 'bin';
     try {
       const cipher = createVaultCipher(sodium);
-      const mimeType = picked.media.mimeType as VaultPhotoMimeType;
-      // A cópia do seletor é apagada do cache logo depois de cifrada, mesmo se algo falhar.
-      const message = await withPhotoBytes(picked.media.uri, devicePhotoSource, async (bytes) => {
-        const sealed = sealVaultPhoto(cipher, sodium, key, bytes);
-        const { id: mediaId } = await uploadVaultMedia({ baseUrl, token }, sealed.ciphertext);
-        return sealVaultPhotoMessage(cipher, key, { mediaId, nonce: sealed.nonce, mimeType });
-      });
-      await emit(message, true);
+      const ciphertext = await downloadVaultMedia({ baseUrl, token }, attachment.mediaId);
+      const bytes = openVaultMedia(cipher, sodium, key, attachment, ciphertext);
+      const uri = await privateFiles.save(`lj-vault-${newId()}.${extension}`, bytes);
+      setOpened((current) => ({ ...current, [item.id]: uri }));
     } catch {
-      setNotice(strings.vault.sendFailed);
+      setNotice(strings.vault.mediaFailed);
     }
   }
 
@@ -223,6 +307,8 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     );
   }
 
+  const recording = recorder.state.phase === 'recording';
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -239,18 +325,12 @@ function VaultContent({ onLock }: { onLock: () => void }) {
         ListEmptyComponent={<Text style={styles.empty}>{strings.vault.empty}</Text>}
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.mine ? styles.mine : styles.theirs]}>
-            {item.payload.type === 'text' ? (
-              <Text style={styles.text}>{item.payload.text}</Text>
-            ) : photos[item.id] ? (
-              <Image
-                accessibilityLabel={strings.vault.photoLabel}
-                source={{ uri: photos[item.id] }}
-                style={styles.photo}
-                resizeMode="cover"
-              />
-            ) : (
-              <Text style={styles.text}>{strings.vault.photoLabel}</Text>
-            )}
+            <VaultBubbleBody
+              item={item}
+              opened={opened[item.id]}
+              onOpen={() => void openFile(item)}
+              styles={styles}
+            />
           </View>
         )}
       />
@@ -263,6 +343,23 @@ function VaultContent({ onLock }: { onLock: () => void }) {
         >
           <Text style={styles.button}>{strings.vault.attachPhoto}</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void toggleAudio()}
+          style={styles.attach}
+        >
+          <Text style={styles.button}>
+            {recording ? strings.vault.stopAudio : strings.vault.attachAudio}
+          </Text>
+        </Pressable>
+        {recording ? <Text style={styles.notice}>{strings.vault.recording}</Text> : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void sendVideo()}
+          style={styles.attach}
+        >
+          <Text style={styles.button}>{strings.vault.attachVideo}</Text>
+        </Pressable>
         <TextInput
           accessibilityLabel={strings.vault.inputLabel}
           style={styles.input}
@@ -274,6 +371,49 @@ function VaultContent({ onLock }: { onLock: () => void }) {
         </Pressable>
       </View>
     </View>
+  );
+}
+
+/** Conteúdo de uma bolha: texto, foto aberta sozinha, ou áudio/vídeo que abre ao toque. */
+function VaultBubbleBody({
+  item,
+  opened,
+  onOpen,
+  styles,
+}: {
+  item: VaultItem;
+  opened: string | undefined;
+  onOpen: () => void;
+  styles: ReturnType<typeof makeStyles>;
+}) {
+  const payload = item.payload;
+  if (payload.type === 'text') {
+    return <Text style={styles.text}>{payload.text}</Text>;
+  }
+  if (payload.type === 'photo') {
+    return opened ? (
+      <Image
+        accessibilityLabel={strings.vault.photoLabel}
+        source={{ uri: opened }}
+        style={styles.photo}
+        resizeMode="cover"
+      />
+    ) : (
+      <Text style={styles.text}>{strings.vault.photoLabel}</Text>
+    );
+  }
+  if (!opened) {
+    const label = payload.type === 'audio' ? strings.vault.openAudio : strings.vault.openVideo;
+    return (
+      <Pressable accessibilityRole="button" onPress={onOpen} style={styles.attach}>
+        <Text style={styles.button}>{label}</Text>
+      </Pressable>
+    );
+  }
+  return payload.type === 'audio' ? (
+    <AudioMessage source={{ uri: opened }} />
+  ) : (
+    <VideoMessage source={{ uri: opened }} />
   );
 }
 
@@ -296,10 +436,11 @@ function makeStyles(t: Palette) {
     theirs: { alignSelf: 'flex-start', backgroundColor: t.surface },
     text: { color: t.text },
     photo: { width: 220, height: 220, borderRadius: 8 },
-    composer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    composer: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
     attach: { padding: 8 },
     input: {
-      flex: 1,
+      flexGrow: 1,
+      minWidth: 120,
       borderWidth: 1,
       borderColor: t.border,
       borderRadius: 8,

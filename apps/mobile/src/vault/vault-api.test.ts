@@ -18,7 +18,7 @@ describe('cliente HTTP da área +18', () => {
     const result = await uploadVaultMedia({ ...base, fetchImpl }, new Uint8Array([1, 2, 3]));
 
     expect(result).toEqual({ id: 'abc' });
-    expect(seen?.url).toBe('https://servidor.exemplo/api/v1/vault/media');
+    expect(seen?.url).toBe('https://servidor.exemplo/api/v1/vault/media?kind=image');
     expect(seen?.init.method).toBe('POST');
     expect(seen?.init.headers).toMatchObject({
       authorization: 'Bearer token-fake',

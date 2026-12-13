@@ -5,7 +5,7 @@ import {
   openVaultMessage,
   openVaultPhoto,
   photoDataUri,
-  sealVaultPhoto,
+  sealVaultMedia,
   sealVaultPhotoMessage,
   sealVaultText,
 } from './vault-flow';
@@ -46,7 +46,7 @@ describe('fluxo da área +18 no app', () => {
     const key = cipher.generateKey();
     const photo = core.randombytes_buf(64);
 
-    const sealed = sealVaultPhoto(cipher, core, key, photo);
+    const sealed = sealVaultMedia(cipher, core, key, photo);
     const message = sealVaultPhotoMessage(cipher, key, {
       mediaId: '00000000-0000-4000-8000-000000000000',
       nonce: sealed.nonce,

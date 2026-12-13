@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -10,7 +10,7 @@ import { buildApp } from '../app.js';
 import { openDatabase } from '../db/open.js';
 import { runMigrations } from '../db/migrate.js';
 import { createTestCouple, TEST_NOW, type TestCouple } from '../testing/fixtures.js';
-import { VAULT_MEDIA_MAX_BYTES } from './media.js';
+import { VAULT_MEDIA_MAX_BYTES, vaultMediaMaxBytes } from './media.js';
 
 describe('mídia cifrada da área +18', () => {
   let db: Database.Database;
@@ -32,10 +32,10 @@ describe('mídia cifrada da área +18', () => {
     rmSync(mediaDir, { recursive: true, force: true });
   });
 
-  function upload(token: string | undefined, payload: Buffer) {
+  function upload(token: string | undefined, payload: Buffer, kind?: string) {
     return app.inject({
       method: 'POST',
-      url: '/api/v1/vault/media',
+      url: `/api/v1/vault/media${kind ? `?kind=${kind}` : ''}`,
       headers: {
         'content-type': 'application/octet-stream',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -103,5 +103,28 @@ describe('mídia cifrada da área +18', () => {
       headers: { authorization: `Bearer ${couple.ana.token}` },
     });
     expect(read.statusCode).toBe(404);
+  });
+
+  it('áudio usa o limite da mídia comum (10 MB), não o do vídeo', async () => {
+    const audioMax = vaultMediaMaxBytes('audio');
+    expect(audioMax).toBeLessThan(vaultMediaMaxBytes('video'));
+
+    expect((await upload(couple.ana.token, Buffer.alloc(audioMax), 'audio')).statusCode).toBe(201);
+    const tooBig = await upload(couple.ana.token, Buffer.alloc(audioMax + 1), 'audio');
+    expect(tooBig.statusCode).toBe(413);
+  });
+
+  it('vídeo aceita até o limite de vídeo; tipo desconhecido é recusado', async () => {
+    const videoMax = vaultMediaMaxBytes('video');
+    expect((await upload(couple.ana.token, Buffer.alloc(videoMax), 'video')).statusCode).toBe(201);
+    expect((await upload(couple.ana.token, Buffer.from('x'), 'documento')).statusCode).toBe(400);
+  });
+
+  it('guarda os bytes opacos: no disco fica exatamente o que foi enviado', async () => {
+    const cipherBytes = Buffer.from('não é mídia, é só um blob cifrado qualquer');
+    const sent = await upload(couple.ana.token, cipherBytes, 'audio');
+    const { id } = sent.json() as { id: string };
+    const onDisk = readFileSync(join(mediaDir, 'vault', `${id}.bin`));
+    expect(onDisk.equals(cipherBytes)).toBe(true);
   });
 });
