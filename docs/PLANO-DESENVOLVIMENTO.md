@@ -254,6 +254,8 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F2-T04 | Qual limite de duração do vídeo gravado? | 60 s e compressão média (Recomendado) |
 | 2026-12-13 | F2-T04 | Como comprimir o vídeo no Android? | Câmera do sistema, sem compressão no app (o seletor só comprime no iOS; o app é só Android). Limite de tamanho do servidor (50 MB) continua valendo |
 | 2026-12-13 | F2-T05 | Como o servidor envia push pelo FCM? | FCM HTTP v1 com fetch e conta de serviço (sem firebase-admin), para manter o servidor leve |
+| 2026-12-13 | F3-T01 | Como fazer a criptografia da área +18? | libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial; a chave nunca passa pelo servidor |
+| 2026-12-13 | F3-T03 | Qual gesto abre a área escondida? | Pressionar e segurar o título da conversa por 2 s |
 
 ## 7. Estratégia de testes
 
