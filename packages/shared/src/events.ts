@@ -11,6 +11,9 @@ export const SOCKET_EVENTS = {
   drawingState: 'drawing:state',
   locationUpdate: 'location:update',
   locationState: 'location:state',
+  sosTrigger: 'sos:trigger',
+  sosLocation: 'sos:location',
+  sosResolve: 'sos:resolve',
 } as const;
 
 export type SocketEventName = (typeof SOCKET_EVENTS)[keyof typeof SOCKET_EVENTS];

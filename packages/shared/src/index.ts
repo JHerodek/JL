@@ -6,6 +6,7 @@ export * from './events.js';
 export * from './media.js';
 export * from './messages.js';
 export * from './push.js';
+export * from './sos.js';
 export * from './vault.js';
 
 /** Nome do app, usado em app e servidor. */

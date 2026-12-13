@@ -228,7 +228,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F5-T03: qual mapa usar?" Opções: "react-native-maps com OpenStreetMap (Recomendado): sem chave de API do Google" / "react-native-maps com Google Maps: visual familiar, exige chave de API no Google Cloud".
   - Aceite: teste do componente com posições mockadas; checklist no aparelho.
 
-- [ ] **F5-T04** — Servidor: eventos de SOS e push de alta prioridade (P0, 1d, depende de: F5-T02, F2-T05)
+- [x] **F5-T04** — Servidor: eventos de SOS e push de alta prioridade (P0, 1d, depende de: F5-T02, F2-T05)
   - Arquivos: `apps/server/src/sos/`, migração `sos_alerts`, eventos `sos:trigger`, `sos:location`, `sos:resolve` em `packages/shared`.
   - Comportamento: `sos:trigger` (com localização) cria um alerta ativo e envia ao parceiro um evento Socket.IO e um push FCM de prioridade alta; `sos:location` repassa a posição atualizada; `sos:resolve` ("Estou bem") encerra o alerta e avisa o parceiro. Um alerta ativo por pessoa; disparo repetido não duplica.
   - Aceite: testes com dois clientes cobrindo disparo, repasse de localização, encerramento, disparo duplicado e push mockado com prioridade alta; logs sem coordenadas.

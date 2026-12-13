@@ -22,6 +22,8 @@ export interface NotifyOptions {
   senderId: string;
   senderName: string;
   kind: PushKind;
+  /** Texto do aviso. Padrão: o genérico de `pushBodyFor` (sem conteúdo). */
+  body?: string;
   /** Erros de envio vão para cá, sem conteúdo. */
   logError?: (message: string) => void;
 }
@@ -32,6 +34,7 @@ export interface NotifyOptions {
  */
 export async function notifyPartner(options: NotifyOptions): Promise<void> {
   const { db, sender, coupleId, senderId, logError = () => undefined } = options;
+  const body = options.body ?? pushBodyFor();
   const targets = db
     .prepare(
       `SELECT pt.device_id AS deviceId, pt.token AS token
@@ -46,7 +49,7 @@ export async function notifyPartner(options: NotifyOptions): Promise<void> {
     const outcome = await sender.send({
       token: target.token,
       title: PUSH_TITLE,
-      body: pushBodyFor(),
+      body,
     });
     if (outcome === 'unregistered') {
       db.prepare('DELETE FROM push_tokens WHERE device_id = ?').run(target.deviceId);
