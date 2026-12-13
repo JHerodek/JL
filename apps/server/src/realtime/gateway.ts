@@ -7,6 +7,7 @@ import {
   clearDrawingPayloadSchema,
   listChangeSchema,
   locationUpdatePayloadSchema,
+  moodUpdatePayloadSchema,
   markMessageReadPayloadSchema,
   sendDrawingStrokesPayloadSchema,
   sendMessagePayloadSchema,
@@ -23,6 +24,7 @@ import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
 import { listLocations, saveLocation } from '../location/location.js';
 import { applyListChange, listItems } from '../lists/lists.js';
+import { listMoods, saveMood } from '../mood/mood.js';
 import { activeAlertsOfPartner, resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
 import type { PushSender } from '../push/fcm.js';
 
@@ -81,6 +83,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
       locations: listLocations(db, { coupleId: socket.data.auth.coupleId }),
     });
     socket.emit(SOCKET_EVENTS.listState, listItems(db, { coupleId: socket.data.auth.coupleId }));
+    socket.emit(SOCKET_EVENTS.moodState, listMoods(db, { coupleId: socket.data.auth.coupleId }));
 
     // Alerta de SOS do parceiro ainda ativo: quem conecta agora (app fechado antes) também recebe.
     for (const alert of activeAlertsOfPartner(db, {
@@ -180,6 +183,26 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
             socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosResolve, result.alert);
           }
           return { resolved: result?.changed ?? false };
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.moodUpdate, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        moodUpdatePayloadSchema,
+        payload,
+        (data, auth) => {
+          const entry = saveMood(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            mood: data.mood,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.moodUpdate, entry);
+          return entry;
         },
         logError,
       );

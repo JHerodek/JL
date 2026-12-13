@@ -35,6 +35,20 @@ export const strings = {
     videoTooLong: 'O vídeo passa de 60 segundos.',
     videoTooLarge: 'O vídeo é grande demais.',
   },
+  mood: {
+    title: 'Como você está hoje?',
+    labels: {
+      happy: 'Feliz',
+      calm: 'Tranquilo(a)',
+      tired: 'Cansado(a)',
+      sad: 'Triste',
+      excited: 'Animado(a)',
+      stressed: 'Estressado(a)',
+    },
+    partner: (label: string) => `Seu parceiro(a) está: ${label}`,
+    partnerNone: 'Seu parceiro(a) ainda não escolheu o humor de hoje.',
+    failed: 'Não consegui salvar o humor agora. Tente de novo.',
+  },
   agenda: {
     title: 'Agenda do casal',
     channelName: 'Lembretes da agenda',

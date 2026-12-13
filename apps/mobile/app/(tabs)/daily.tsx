@@ -4,6 +4,7 @@ import { isValidIsoDate } from '@lj/shared';
 
 import { Card } from '../../src/components/Card';
 import { AgendaSection } from '../../src/agenda/AgendaSection';
+import { MoodSection } from '../../src/mood/MoodSection';
 import { ListsSection } from '../../src/lists/ListsSection';
 import { PrimaryButton } from '../../src/components/PrimaryButton';
 import { buildDailyDatesView, todayIso } from '../../src/dates/daily-dates';
@@ -118,6 +119,8 @@ export default function DailyScreen() {
         />
         <PrimaryButton label={strings.daily.addSpecial} onPress={() => void addSpecial()} />
       </Card>
+
+      <MoodSection />
 
       <AgendaSection />
 
