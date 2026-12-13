@@ -3,18 +3,24 @@ import { SOCKET_EVENTS, sosAlertSchema, socketAckSchema } from '@lj/shared';
 
 import { readSession } from '../auth/session-store';
 import { API_URL } from '../config';
-import { openRealtime, type RealtimeSocket } from '../chat/realtime';
+import { openRealtime } from '../chat/realtime';
 import { createSosSession, type SosPosition, type SosSession } from './sos-session';
+import { createSosSocket } from './sos-socket';
 
-/** Conexão do SOS: aberta na primeira vez e mantida enquanto o app estiver vivo. */
-let socket: RealtimeSocket | undefined;
+/** Conexão do SOS: aberta com o token da sessão atual e refeita quando o token muda. */
+const connection = createSosSocket((token) => openRealtime(API_URL(), token));
+
+/** Ao sair da sessão, fecha a conexão do SOS (o token deixa de valer). */
+export function closeSosConnection(): void {
+  connection.close();
+}
 
 async function emit(event: string, payload: unknown): Promise<unknown> {
   const session = await readSession();
   if (!session) {
     return undefined;
   }
-  socket ??= openRealtime(API_URL(), session.token);
+  const socket = connection.forToken(session.token);
   try {
     const ack = socketAckSchema.parse(await socket.emitWithAck(event, payload));
     return 'data' in ack ? ack.data : undefined;
