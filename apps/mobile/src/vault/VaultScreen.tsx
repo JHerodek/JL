@@ -40,6 +40,7 @@ import { strings } from '../strings';
 import { downloadVaultMedia, listVaultMessages, uploadVaultMedia } from './vault-api';
 import { fetchVaultPages } from './vault-sync';
 import { devicePrivateFileSink } from './private-files.device';
+import { discardOnLeave } from './leave-recording';
 import { sendQueuedEnvelope } from './vault-send';
 import { createVaultQueueStorage } from './vault-queue.storage';
 import { VaultQueue } from './vault-queue';
@@ -108,6 +109,11 @@ function VaultContent({ onLock }: { onLock: () => void }) {
   const cursorRef = useRef<string | undefined>(undefined);
   const privateFiles = useRef(createPrivateFiles(devicePrivateFileSink)).current;
   const recorder = useVoiceRecorder();
+  // Refs para o efeito de saída ler o gravador e o estado mais recentes.
+  const recorderRef = useRef(recorder);
+  recorderRef.current = recorder;
+  const recordingRef = useRef(false);
+  recordingRef.current = recorder.state.phase === 'recording';
   const [covered, setCovered] = useState(false);
   const [showKey, setShowKey] = useState(false);
 
@@ -119,10 +125,16 @@ function VaultContent({ onLock }: { onLock: () => void }) {
     return () => subscription.remove();
   }, []);
 
-  // Ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os arquivos temporários.
+  // Ao abrir e ao sair da área (fechar, bloquear ou ir para segundo plano), apaga os temporários.
+  // Saindo com gravação em andamento, para o gravador e apaga o arquivo parcial sem cifra.
   useEffect(() => {
+    void privateFiles.clear();
     return () => {
-      void privateFiles.clear();
+      void discardOnLeave(
+        recordingRef.current,
+        () => recorderRef.current.discard(),
+        (uri) => devicePrivateFileSink.remove(uri),
+      ).finally(() => privateFiles.clear());
     };
   }, [privateFiles]);
 

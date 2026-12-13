@@ -163,6 +163,7 @@ describe('arquivos temporários privados', () => {
         }
         removed.push(uri);
       },
+      wipeAll: async () => undefined,
     });
 
     await files.save('ok.mp4', new Uint8Array([1]));

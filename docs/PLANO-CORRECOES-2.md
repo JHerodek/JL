@@ -87,7 +87,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Correção: um `useRef<Set<string>>` com os ids em andamento ou que falharam; pule esses ids. Ignore o resultado depois do unmount (flag no cleanup do efeito ou ref de montado).
   - Teste: com API falsa, 3 fotos geram exatamente 3 downloads, mesmo com as fotos terminando uma a uma; uma foto que falha não é baixada de novo.
 
-- [ ] **R-T09** — Área +18: arquivos sem cifra podem ficar no cache (P1, provável, depende de: C-T06)
+- [x] **R-T09** — Área +18: arquivos sem cifra podem ficar no cache (P1, provável, depende de: C-T06)
   - Problema:
     - Se a área fecha durante uma gravação de áudio (tela bloqueada, app em segundo plano), o componente desmonta e o `.m4a` parcial fica no cache sem cifra; ninguém para o gravador nem apaga o arquivo (`apps/mobile/src/vault/VaultScreen.tsx`).
     - Áudio e vídeo decifrados ficam em `Paths.cache` (`apps/mobile/src/vault/private-files.device.ts`), registrados só em memória. Se o processo morre com a área aberta, `clear()` não roda e os arquivos ficam decifrados no cache.
