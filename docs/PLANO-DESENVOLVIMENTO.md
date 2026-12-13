@@ -151,7 +151,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
 
 ### F3 — Área +18 escondida
 
-- [ ] **F3-T01** — Módulo de criptografia ponta a ponta e troca de chaves no pareamento (P0, 2d, depende de: F1-T03, F1-T05)
+- [ ] **F3-T01** — Módulo de criptografia ponta a ponta e troca de chaves no pareamento (P0, 2d, depende de: F1-T03, F1-T05). Parcial: falta ligar `KeyQrCode`/`KeyScanner` e `expoSecretStore` a uma tela do pareamento.
   - Arquivos: `apps/mobile/src/crypto/`, `packages/shared/src/crypto-envelope.ts` (formato do envelope cifrado).
   - Dúvida a perguntar: "F3-T01: como fazer a criptografia da área +18?" Opções: "libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial (Recomendado): algoritmos maduros e a chave nunca passa pelo servidor" / "libsodium com troca de chaves públicas pelo servidor: mais prático, mas depende de confiar no servidor na troca" / "@noble/ciphers em JS puro: sem módulo nativo, mais lento para vídeo".
   - Aceite: testes de ida e volta para texto e arquivo; teste que falha se o payload enviado contiver o texto puro. Chave guardada só em `expo-secure-store`.
@@ -255,6 +255,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F2-T04 | Como comprimir o vídeo no Android? | Câmera do sistema, sem compressão no app (o seletor só comprime no iOS; o app é só Android). Limite de tamanho do servidor (50 MB) continua valendo |
 | 2026-12-13 | F2-T05 | Como o servidor envia push pelo FCM? | FCM HTTP v1 com fetch e conta de serviço (sem firebase-admin), para manter o servidor leve |
 | 2026-12-13 | F3-T01 | Como fazer a criptografia da área +18? | libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial; a chave nunca passa pelo servidor |
+| 2026-12-13 | F3-T01 | Qual biblioteca gera e lê o QR da chave? | Tomada pelo Claude na recomendação, sem resposta do usuário (sessão sem usuário disponível): `react-native-qrcode-svg` + `react-native-svg` para mostrar e `expo-camera` para ler. Confirmar no aparelho; `expo install` não rodou na nuvem (sem acesso ao api.expo.dev), versões fixadas pela linha 58 do npm |
 | 2026-12-13 | F3-T03 | Qual gesto abre a área escondida? | Pressionar e segurar o título da conversa por 2 s |
 
 ## 7. Estratégia de testes
