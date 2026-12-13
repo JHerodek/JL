@@ -66,7 +66,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
 
 ### P1
 
-- [ ] **R-T06** — Servidor: rota para o aparelho apagar o próprio token de push (P1, confirmado, depende de: nenhuma)
+- [x] **R-T06** — Servidor: rota para o aparelho apagar o próprio token de push (P1, confirmado, depende de: nenhuma)
   - Problema: só existe `PUT /api/v1/devices/push-token` (`apps/server/src/push/routes.ts`). Ao sair, o aparelho continua recebendo push do casal.
   - Correção: `DELETE /api/v1/devices/push-token`, autenticada com o mesmo `requireAuth`, que apaga a linha de `push_tokens` do aparelho do token usado. Responde 204, também quando não havia token. Caminho e cliente no app (`apps/mobile/src/api/endpoints.ts`).
   - Teste: `routes.test.ts`: sem token, 401; com token, a linha some e a resposta é 204; chamada repetida também dá 204.
