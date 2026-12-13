@@ -1,5 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+import withReleaseSigning from './plugins/with-release-signing.ts';
+
 /**
  * Configuração do app. O nome exibido é LJ; a identidade visual vem de assets/brand.
  * Permissões de localização entram na tarefa que as usa (F5).
@@ -12,7 +14,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       'GOOGLE_MAPS_ANDROID_API_KEY não definida: o mapa pode fechar o app no Android. Defina a variável antes do build.',
     );
   }
-  return {
+  // APK release assinado com a keystore do casal (variáveis LJ_ANDROID_* no .env.example).
+  return withReleaseSigning({
     ...config,
     name: 'LJ',
     slug: 'lj',
@@ -81,5 +84,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ],
       ['react-native-maps', { androidGoogleMapsApiKey: googleMapsAndroidApiKey }],
     ],
-  };
+  });
 };
