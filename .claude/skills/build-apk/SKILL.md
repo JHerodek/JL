@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 Gere o APK release do app (`apps/mobile`) e oriente a instalação. Sem EAS pago e sem loja.
 
+Para quem nunca fez isso, o passo a passo completo no Windows está em `docs/GUIA-APK-WINDOWS.md`.
+
 ## Pré-checagem
 
 1. Verifique se há Android SDK e JDK 17 (`echo $ANDROID_HOME`, `java -version`). **Na nuvem não há:** nesse caso, não tente o build; entregue ao usuário os comandos abaixo para rodar no computador dele e pare.
