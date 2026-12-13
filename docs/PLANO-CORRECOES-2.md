@@ -82,7 +82,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
   - Teste: com dependências falsas, `signOut` chama os quatro passos na ordem, e uma falha num passo não impede os seguintes.
   - Checklist no aparelho: depois de Sair, a notificação de localização some e não chega mais push.
 
-- [ ] **R-T08** — Área +18: cada foto é baixada e decifrada várias vezes (P1, confirmado, depende de: nenhuma)
+- [x] **R-T08** — Área +18: cada foto é baixada e decifrada várias vezes (P1, confirmado, depende de: nenhuma)
   - Problema: o efeito em `apps/mobile/src/vault/VaultScreen.tsx` ("Abre as fotos que ainda não estão em memória") depende de `[items, opened]` e começa um download para toda foto ainda ausente de `opened`, inclusive as que já estão baixando. Cada foto que termina dispara de novo as pendentes (cerca de N²/2 downloads de até 10 MB). Uma foto com falha é baixada de novo a cada mudança, e o resultado é aplicado mesmo depois de desmontar.
   - Correção: um `useRef<Set<string>>` com os ids em andamento ou que falharam; pule esses ids. Ignore o resultado depois do unmount (flag no cleanup do efeito ou ref de montado).
   - Teste: com API falsa, 3 fotos geram exatamente 3 downloads, mesmo com as fotos terminando uma a uma; uma foto que falha não é baixada de novo.
