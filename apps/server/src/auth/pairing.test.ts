@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 
 import { openDatabase } from '../db/open.js';
 import { runMigrations } from '../db/migrate.js';
+import { authenticateToken } from './auth.js';
 import { hashSecret } from './crypto.js';
 import { AppError } from './errors.js';
 import { PAIRING_CODE_TTL_MS, joinPairing, startPairing } from './pairing.js';
@@ -128,5 +129,94 @@ describe('pareamento', () => {
     );
     expect(error.statusCode).toBe(409);
     expect(error.code).toBe('COUPLE_FULL');
+  });
+});
+
+describe('pareamento que não terminou pode ser refeito', () => {
+  let db: Database.Database;
+
+  beforeEach(() => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+  });
+
+  afterEach(() => {
+    db.close();
+  });
+
+  it('código expirado: /pairing/start recria o casal, e o token antigo deixa de autenticar', () => {
+    const first = startPairing(db, 'Ana', clockAt(START));
+    const later = new Date(START.getTime() + PAIRING_CODE_TTL_MS);
+    expect(
+      errorOf(() => joinPairing(db, { code: first.pairingCode, name: 'João' }, clockAt(later)))
+        .code,
+    ).toBe('PAIRING_CODE_EXPIRED');
+
+    const second = startPairing(db, 'Ana', clockAt(later));
+
+    expect(second.token).not.toBe(first.token);
+    expect(db.prepare('SELECT COUNT(*) AS total FROM couples').get()).toEqual({ total: 1 });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM users').get()).toEqual({ total: 1 });
+    expect(authenticateToken(db, first.token)).toBeUndefined();
+    expect(authenticateToken(db, second.token)).toMatchObject({ name: 'Ana' });
+  });
+
+  it('o casal recriado aceita o pareamento normal com o código novo', () => {
+    startPairing(db, 'Ana', clockAt(START));
+    const later = new Date(START.getTime() + PAIRING_CODE_TTL_MS);
+    const second = startPairing(db, 'Ana', clockAt(later));
+
+    const joined = joinPairing(db, { code: second.pairingCode, name: 'João' }, clockAt(later));
+
+    expect(authenticateToken(db, joined.token)).toMatchObject({ name: 'João' });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM users').get()).toEqual({ total: 2 });
+  });
+
+  it('a recriação apaga os dados do casal antigo, sem linha órfã', () => {
+    const first = startPairing(db, 'Ana', clockAt(START));
+    const oldUser = db.prepare('SELECT id FROM users').get() as { id: string };
+    const oldCouple = db.prepare('SELECT id FROM couples').get() as { id: string };
+    db.prepare(
+      'INSERT INTO locations (user_id, couple_id, latitude, longitude, taken_at, updated_at) VALUES (?, ?, -23.55, -46.63, ?, ?)',
+    ).run(oldUser.id, oldCouple.id, START.toISOString(), START.toISOString());
+    const later = new Date(START.getTime() + PAIRING_CODE_TTL_MS);
+
+    startPairing(db, 'Ana', clockAt(later));
+
+    expect(db.prepare('SELECT COUNT(*) AS total FROM locations').get()).toEqual({ total: 0 });
+    expect(
+      db.prepare('SELECT COUNT(*) AS total FROM devices WHERE user_id = ?').get(oldUser.id),
+    ).toEqual({
+      total: 0,
+    });
+    expect(
+      db.prepare('SELECT COUNT(*) AS total FROM couples WHERE id = ?').get(oldCouple.id),
+    ).toEqual({
+      total: 0,
+    });
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(authenticateToken(db, first.token)).toBeUndefined();
+  });
+
+  it('código válido pendente: /pairing/start continua dando 409 e o casal fica como está', () => {
+    startPairing(db, 'Ana', clockAt(START));
+
+    const error = errorOf(() => startPairing(db, 'Outra', clockAt(START)));
+
+    expect(error.statusCode).toBe(409);
+    expect(error.code).toBe('COUPLE_ALREADY_EXISTS');
+    expect(db.prepare('SELECT COUNT(*) AS total FROM users').get()).toEqual({ total: 1 });
+  });
+
+  it('casal completo: /pairing/start continua dando 409, mesmo com código expirado', () => {
+    const { pairingCode } = startPairing(db, 'Ana', clockAt(START));
+    joinPairing(db, { code: pairingCode, name: 'João' }, clockAt(START));
+    const later = new Date(START.getTime() + PAIRING_CODE_TTL_MS);
+
+    const error = errorOf(() => startPairing(db, 'Outra', clockAt(later)));
+
+    expect(error.statusCode).toBe(409);
+    expect(error.code).toBe('COUPLE_ALREADY_EXISTS');
+    expect(db.prepare('SELECT COUNT(*) AS total FROM users').get()).toEqual({ total: 2 });
   });
 });

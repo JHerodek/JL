@@ -185,7 +185,7 @@ export const strings = {
     network: 'Sem conexão com o servidor.',
     unauthorized: 'Sua sessão expirou. Entre de novo.',
     invalidPairingCode: 'Código inválido ou já usado.',
-    pairingCodeExpired: 'Código expirado. Peça um novo ao outro aparelho.',
+    pairingCodeExpired: 'Código expirado. Quem criou o casal deve tocar em Sair e criar de novo.',
     coupleFull: 'Este casal já está completo.',
     coupleAlreadyExists: 'Este servidor já tem um casal pareado.',
     validation: 'Confira os dados e tente de novo.',
