@@ -32,6 +32,20 @@ cp .env.example deploy/.env
 
 Edite `deploy/.env` e preencha `LJ_DOMAIN` com o seu domínio (ex.: `lj.seudominio.com.br`). Esse arquivo não vai para o git.
 
+## 3b. Push (Firebase)
+
+Sem a conta de serviço do Firebase, o servidor sobe mas **não envia push**: com o app fechado, o parceiro não recebe mensagem, SOS nem a atualização do widget. O log mostra "Push desligado".
+
+1. No console do Firebase, abra o projeto do LJ, depois Configurações do projeto → Contas de serviço → Gerar nova chave privada. Baixe o JSON.
+2. Coloque o arquivo em `deploy/fcm-service-account.json`. Ele é ignorado pelo git; não o envie para nenhum lugar público.
+3. Deixe o arquivo legível pelo usuário `node` do container (que tem UID 1000 na imagem `node`):
+
+```bash
+sudo chown 1000:1000 fcm-service-account.json && sudo chmod 400 fcm-service-account.json
+```
+
+Se o arquivo não existir na hora de subir, o Docker cria uma **pasta** com esse nome no lugar. Nesse caso, apague a pasta, coloque o JSON e suba de novo.
+
 ## 4. Subir
 
 ```bash
