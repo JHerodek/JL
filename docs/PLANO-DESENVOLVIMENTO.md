@@ -233,7 +233,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Comportamento: `sos:trigger` (com localização) cria um alerta ativo e envia ao parceiro um evento Socket.IO e um push FCM de prioridade alta; `sos:location` repassa a posição atualizada; `sos:resolve` ("Estou bem") encerra o alerta e avisa o parceiro. Um alerta ativo por pessoa; disparo repetido não duplica.
   - Aceite: testes com dois clientes cobrindo disparo, repasse de localização, encerramento, disparo duplicado e push mockado com prioridade alta; logs sem coordenadas.
 
-- [ ] **F5-T05** — App: botão SOS fixo no cabeçalho (segurar 2 s) e envio da localização ao vivo (P0, 1d, depende de: F5-T04, F5-T01, F1-T07)
+- [x] **F5-T05** — App: botão SOS fixo no cabeçalho (segurar 2 s) e envio da localização ao vivo (P0, 1d, depende de: F5-T04, F5-T01, F1-T07)
   - Arquivos: `apps/mobile/src/sos/` (`SosButton`, estado do alerta), `Header` do tema.
   - Especificação: `docs/DESIGN.md` seção 5. Botão em todas as telas, inclusive na área +18; anel de progresso de 2 s; vibração; faixa "SOS enviado" com "Estou bem". Após o disparo, envia a localização a cada 15 s por até 30 min ou até "Estou bem".
   - Dúvida a perguntar: "F5-T05: o SOS envia a localização mesmo se o compartilhamento estiver pausado?" Opções: "Sim, o SOS ignora a pausa (Recomendado): numa emergência a posição é o que importa" / "Não, respeita a pausa e envia só o alerta".
@@ -309,6 +309,7 @@ Preenchida durante a execução, conforme `.claude/rules/asking-questions.md`.
 | 2026-12-13 | F3-T05 | Como tocar áudio e vídeo da área (o player precisa de arquivo)? | Decifrado sob demanda num arquivo temporário privado do cache, apagado ao sair da área (privacy.md); limite de tamanho por tipo no servidor (`?kind=`), igual à mídia comum |
 | 2026-12-13 | F4-T04 | Como implementar o widget Android? | `react-native-android-widget` 0.26.1 (fixada) com config plugin do Expo; peer `expo >= 54`, confirmar no aparelho |
 | 2026-12-13 | F5-T02 | O servidor guarda histórico de localização? | Só a última posição de cada um (uma linha por pessoa, sobrescrita a cada envio) |
+| 2026-12-13 | F5-T05 | O SOS envia a localização mesmo se o compartilhamento estiver pausado? | Sim, o SOS ignora a pausa (a pausa continua valendo para a localização comum) |
 | 2026-12-13 | F1-T07 | `#FFFFFF` do `AudioMessage.tsx` (F2)? | Corrigido agora, trocado pelas cores do tema |
 
 ## 7. Estratégia de testes
