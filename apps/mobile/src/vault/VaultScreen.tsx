@@ -48,6 +48,7 @@ import { sealAttachment } from './vault-attachments';
 import { openVaultMedia, openVaultMessage, photoDataUri, sealVaultText } from './vault-flow';
 import type { VaultPayload } from './vault-payload';
 import { holdAutoLock } from './auto-lock-guard';
+import { startAudioRecording } from './audio-start';
 import { devicePhotoSource } from './photo-source.device';
 import { NoKeyPanel } from './NoKeyPanel';
 import { shouldCover } from './privacy-cover';
@@ -271,7 +272,7 @@ function VaultContent({ onLock }: { onLock: () => void }) {
 
   async function toggleAudio() {
     if (recorder.state.phase !== 'recording') {
-      const started = await recorder.start();
+      const started = await startAudioRecording(recorder);
       if (started === 'denied') {
         setNotice(strings.vault.micDenied);
       }
