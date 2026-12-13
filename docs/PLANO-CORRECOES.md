@@ -83,7 +83,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: depois de um `retry`, agende novo `flush` com backoff (ex.: 2 s, 4 s, 8 s... até 60 s), cancelado ao desmontar ou ao reconectar. Antes do upload, se o arquivo não existir, trate como `rejected` (a mensagem sai da fila e aparece como falha na tela).
   - Teste: `outbox.test.ts` com relógio falso: `retry` agenda nova tentativa e envia depois; arquivo inexistente vira `rejected` e o próximo item é enviado.
 
-- [ ] **C-T10** — Chat: marcar como lidas as mensagens que chegaram por REST (P1, depende de: nenhuma)
+- [x] **C-T10** — Chat: marcar como lidas as mensagens que chegaram por REST (P1, depende de: nenhuma)
   - Problema: em `apps/mobile/src/chat/chat-controller.ts`, `message:read` só é emitido em `onIncoming`. Mensagens buscadas por `loadLatest` ou `syncAfterLast` nunca são marcadas.
   - Correção: depois de juntar as mensagens dessas buscas, emita `message:read` para as do parceiro com `readAt === null`, com a mesma regra já usada em `onIncoming`. Não mude a regra de quando a tela conta como "vista".
   - Teste: `loadLatest` e `syncAfterLast` com mensagens do parceiro não lidas emitem `message:read`; as próprias e as já lidas não.
