@@ -70,4 +70,4 @@ docs/            plano de desenvolvimento
 
 O plano está em `docs/PLANO-DESENVOLVIMENTO.md`. Para executar tarefas do plano, use `/executar-plano` (Haiku): ele cumpre uma tarefa por vez, empilha um PR por tarefa e segue para a próxima, parando só por dúvida ou ao atingir o limite do comando. Ao final, use `/validar-e-limpar` (Sonnet) para validar a aplicação e limpar o que não é mais usado. Ao concluir qualquer tarefa do plano, marque-a `- [x]`.
 
-Correções da revisão de código ficam em `docs/PLANO-CORRECOES.md` e são executadas com `/executar-correcoes` (Haiku): uma tarefa `C-Txx` por vez, com teste que reproduz o bug antes da correção e um PR empilhado por tarefa.
+Correções da revisão de código ficam em `docs/PLANO-CORRECOES.md` (tarefas `C-Txx`) e `docs/PLANO-CORRECOES-2.md` (tarefas `R-Txx` e complementos das `C-Txx`) e são executadas com `/executar-correcoes` (Haiku): uma tarefa por vez, com teste que reproduz o bug antes da correção e um PR empilhado por tarefa.
