@@ -17,9 +17,13 @@ export function subscribeIncoming(listener: () => void): () => void {
   };
 }
 
-/** Aplica um evento recebido do parceiro e avisa quem está ouvindo. */
-export function receiveSosEvent(event: 'trigger' | 'location' | 'resolve', payload: unknown): void {
-  const next = applyIncomingSos(current, event, payload);
+/** Aplica um evento recebido e avisa quem está ouvindo. Alertas de `ownUserId` são ignorados. */
+export function receiveSosEvent(
+  event: 'trigger' | 'location' | 'resolve',
+  payload: unknown,
+  ownUserId: string,
+): void {
+  const next = applyIncomingSos(current, event, payload, ownUserId);
   if (next === current) {
     return;
   }

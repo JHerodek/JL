@@ -18,7 +18,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
 
 ### P0
 
-- [ ] **C-T01** — SOS: quem dispara não pode receber o próprio alarme (P0, confirmado, depende de: nenhuma)
+- [x] **C-T01** — SOS: quem dispara não pode receber o próprio alarme (P0, confirmado, depende de: nenhuma)
   - Problema: o app abre um socket para enviar o SOS (`apps/mobile/src/sos/sos-device.ts`) e outro para receber (`apps/mobile/src/sos/sos-receiver.ts`). O servidor repassa com `socket.to(coupleRoom(...))` (`apps/server/src/realtime/gateway.ts`, eventos `sos:trigger`, `sos:location`, `sos:resolve`), que só exclui o socket que enviou. `applyIncomingSos` (`apps/mobile/src/sos/incoming-sos.ts`) não confere quem disparou.
   - Cenário: a pessoa segura o SOS e o próprio celular abre a tela cheia com alarme.
   - Correção no servidor: no `io.connection` (onde hoje faz `socket.join(coupleRoom(...))`), coloque o socket também em `userRoom(auth.userId)` (crie `userRoom` ao lado de `coupleRoom`, formato `user:<userId>`). Nos três eventos de SOS, emita com `socket.to(coupleRoom(auth.coupleId)).except(userRoom(auth.userId))`. Não mude os outros eventos.

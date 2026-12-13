@@ -56,6 +56,11 @@ export function coupleRoom(coupleId: string): string {
   return `couple:${coupleId}`;
 }
 
+/** Sala de uma pessoa: reúne todos os aparelhos dela. Usada para não repassar SOS a quem disparou. */
+export function userRoom(userId: string): string {
+  return `user:${userId}`;
+}
+
 /**
  * Anexa o gateway Socket.IO ao servidor HTTP. Toda conexão precisa de `auth.token`
  * válido no handshake; sem ele, a conexão é recusada.
@@ -99,6 +104,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
     }
     socket.data.auth = auth;
     void socket.join(coupleRoom(auth.coupleId));
+    void socket.join(userRoom(auth.userId));
     next();
   });
 
@@ -154,7 +160,7 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
             payload: data,
             now: options.now(),
           });
-          const room = socket.to(coupleRoom(auth.coupleId));
+          const room = socket.to(coupleRoom(auth.coupleId)).except(userRoom(auth.userId));
           if (result.created) {
             room.emit(SOCKET_EVENTS.sosTrigger, result.alert);
             if (options.push) {
@@ -192,7 +198,10 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
             payload: data,
             now: options.now(),
           });
-          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosLocation, alert);
+          socket
+            .to(coupleRoom(auth.coupleId))
+            .except(userRoom(auth.userId))
+            .emit(SOCKET_EVENTS.sosLocation, alert);
           return alert;
         },
         logError,
@@ -208,7 +217,10 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
         (_data, auth) => {
           const result = resolveSos(db, { userId: auth.userId, now: options.now() });
           if (result?.changed) {
-            socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosResolve, result.alert);
+            socket
+              .to(coupleRoom(auth.coupleId))
+              .except(userRoom(auth.userId))
+              .emit(SOCKET_EVENTS.sosResolve, result.alert);
           }
           return { resolved: result?.changed ?? false };
         },
