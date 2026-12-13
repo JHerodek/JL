@@ -10,6 +10,7 @@ import { registerMediaRoutes } from './media/routes.js';
 import type { PushSender } from './push/fcm.js';
 import { registerPushRoutes } from './push/routes.js';
 import { registerMessageRoutes } from './messages/routes.js';
+import { registerVaultRoutes } from './vault/routes.js';
 import { attachGateway } from './realtime/gateway.js';
 
 export interface BuildAppOptions {
@@ -79,6 +80,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.decorateRequest('auth', undefined);
   registerAuthRoutes(app, { db, now, pairingRateLimitPerMinute });
   registerMessageRoutes(app, db);
+  registerVaultRoutes(app, db);
   registerMediaRoutes(app, { db, mediaDir, now });
   registerPushRoutes(app, db);
 

@@ -156,7 +156,7 @@ Formato: `- [ ] ID — descrição (prioridade, estimativa, depende de)`, seguid
   - Dúvida a perguntar: "F3-T01: como fazer a criptografia da área +18?" Opções: "libsodium (react-native-libsodium) com chave do casal trocada por QR code presencial (Recomendado): algoritmos maduros e a chave nunca passa pelo servidor" / "libsodium com troca de chaves públicas pelo servidor: mais prático, mas depende de confiar no servidor na troca" / "@noble/ciphers em JS puro: sem módulo nativo, mais lento para vídeo".
   - Aceite: testes de ida e volta para texto e arquivo; teste que falha se o payload enviado contiver o texto puro. Chave guardada só em `expo-secure-store`.
 
-- [ ] **F3-T02** — Servidor: canal +18 que guarda e repassa só envelopes cifrados (P0, 1d, depende de: F3-T01, F2-T01)
+- [x] **F3-T02** — Servidor: canal +18 que guarda e repassa só envelopes cifrados (P0, 1d, depende de: F3-T01, F2-T01)
   - Arquivos: `apps/server/src/vault/`, migração `vault_messages`.
   - Aceite: testes garantem que o servidor rejeita payload sem o formato de envelope e não expõe nada além de metadados mínimos; push dessa área é genérico.
 

@@ -136,3 +136,97 @@ describe('gateway Socket.IO', () => {
     expect(ack as Ack).toMatchObject({ data: { id, readAt: TEST_NOW.toISOString() } });
   });
 });
+
+describe('gateway da área +18 (vault:new)', () => {
+  let db: Database.Database;
+  let app: FastifyInstance;
+  let url: string;
+  let couple: TestCouple;
+  const sockets: Socket[] = [];
+
+  const vaultEnvelope = {
+    v: 1,
+    alg: 'xchacha20poly1305-ietf',
+    nonce: 'nonce-fake-0123456789',
+    ciphertext: 'cifrado-fake-AAAA',
+  };
+
+  beforeEach(async () => {
+    db = openDatabase(':memory:');
+    runMigrations(db);
+    couple = createTestCouple(db);
+    app = await buildApp({ db, logger: false, now: () => TEST_NOW });
+    await app.listen({ port: 0, host: '127.0.0.1' });
+    const address = app.server.address();
+    if (typeof address !== 'object' || address === null) {
+      throw new Error('servidor sem porta');
+    }
+    url = `http://127.0.0.1:${address.port}`;
+  });
+
+  afterEach(async () => {
+    for (const socket of sockets.splice(0)) {
+      socket.disconnect();
+    }
+    await app.close();
+    db.close();
+  });
+
+  async function pair(): Promise<{ ana: Socket; joao: Socket }> {
+    const ana = connect(url, couple.ana.token);
+    const joao = connect(url, couple.joao.token);
+    sockets.push(ana, joao);
+    await Promise.all([waitConnected(ana), waitConnected(joao)]);
+    return { ana, joao };
+  }
+
+  it('A envia envelope e B recebe; o servidor guarda só o envelope', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+
+    const received = nextEvent<{ id: string; envelope: unknown }>(joao, SOCKET_EVENTS.vaultNew);
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+
+    expect(await received).toMatchObject({ id, envelope: vaultEnvelope });
+    expect(ack as Ack).toMatchObject({ data: { id, envelope: vaultEnvelope } });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM vault_messages').get()).toEqual({ total: 1 });
+  });
+
+  it('recusa texto em claro no lugar do envelope', async () => {
+    const { ana } = await pair();
+
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, {
+      id: randomUUID(),
+      text: 'segredo em claro',
+    });
+
+    expect(ack).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos.' } });
+    expect(db.prepare('SELECT COUNT(*) AS total FROM vault_messages').get()).toEqual({ total: 0 });
+  });
+
+  it('recusa envelope com campo extra que carregue texto', async () => {
+    const { ana } = await pair();
+
+    const ack = await ana.emitWithAck(SOCKET_EVENTS.vaultNew, {
+      id: randomUUID(),
+      envelope: { ...vaultEnvelope, plaintext: 'segredo' },
+    });
+
+    expect(ack).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Dados inválidos.' } });
+  });
+
+  it('reenvio do mesmo id não repassa de novo', async () => {
+    const { ana, joao } = await pair();
+    const id = randomUUID();
+    let deliveries = 0;
+    joao.on(SOCKET_EVENTS.vaultNew, () => {
+      deliveries += 1;
+    });
+
+    await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+    await ana.emitWithAck(SOCKET_EVENTS.vaultNew, { id, envelope: vaultEnvelope });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(deliveries).toBe(1);
+  });
+});
