@@ -30,6 +30,8 @@ export class ChatController {
   private state: ChatState = { messages: [], pending: [], status: 'connecting' };
   private listeners = new Set<() => void>();
   private started = false;
+  /** Ids de mensagens do parceiro já marcadas como lidas pelas buscas. */
+  private readonly markedAsRead = new Set<string>();
 
   constructor(private readonly deps: ChatDeps) {}
 
@@ -103,6 +105,7 @@ export class ChatController {
     try {
       const page = await this.deps.listMessages({ limit: PAGE_SIZE });
       this.mergeServerMessages(page.messages);
+      this.markUnreadAsRead(page.messages);
     } catch {
       this.setState({ notice: 'Não foi possível carregar as mensagens.' });
     }
@@ -128,6 +131,7 @@ export class ChatController {
       for (;;) {
         const page = await this.deps.listMessages({ after, limit: PAGE_SIZE });
         this.mergeServerMessages(page.messages);
+        this.markUnreadAsRead(page.messages);
         const next = page.messages[page.messages.length - 1];
         if (page.messages.length < PAGE_SIZE || !next) {
           return;
@@ -149,6 +153,27 @@ export class ChatController {
       },
     });
     this.setState({ pending: this.deps.outbox.pending() });
+  }
+
+  /**
+   * Mensagens do parceiro que chegaram pelas buscas (não pelo tempo real) e ainda não foram lidas
+   * são marcadas como lidas, com a mesma regra de `onIncoming`.
+   */
+  private markUnreadAsRead(messages: readonly Message[]): void {
+    for (const message of messages) {
+      // Uma mesma mensagem pode vir em mais de uma busca (início e reconexão): avisa uma vez.
+      if (
+        message.senderId === this.deps.userId ||
+        message.readAt !== null ||
+        this.markedAsRead.has(message.id)
+      ) {
+        continue;
+      }
+      this.markedAsRead.add(message.id);
+      void this.deps.socket
+        .emitWithAck(SOCKET_EVENTS.messageRead, { messageId: message.id })
+        .catch(() => undefined);
+    }
   }
 
   private onIncoming(payload: unknown): void {
