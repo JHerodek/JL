@@ -21,6 +21,10 @@ export default function RootLayout() {
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="pair" options={{ title: strings.appName }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="sos-alert"
+            options={{ headerShown: false, presentation: 'fullScreenModal' }}
+          />
         </Stack>
       </SessionProvider>
     </ThemeProvider>

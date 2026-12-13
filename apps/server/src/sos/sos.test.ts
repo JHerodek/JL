@@ -124,6 +124,7 @@ describe('SOS no servidor', () => {
     await vi.waitFor(() => expect(pushed).toHaveLength(1));
     expect(pushed[0]?.body).toBe('Alerta de SOS: seu parceiro precisa de você.');
     expect(pushed[0]?.body).not.toMatch(/-23|-46/);
+    expect(pushed[0]?.channelId).toBe('sos-alarm');
   });
 
   it('a localização atualizada chega ao parceiro enquanto o alerta está ativo', async () => {
@@ -203,6 +204,19 @@ describe('SOS no servidor', () => {
     expect(again.data.id).not.toBe(first.data.id);
     expect(activeCount()).toBe(1);
     await vi.waitFor(() => expect(pushed).toHaveLength(2));
+  });
+
+  it('quem conecta depois do disparo recebe o alerta ativo do parceiro', async () => {
+    const ana = client(couple.ana.token);
+    await opened(ana);
+    await ana.emitWithAck(SOCKET_EVENTS.sosTrigger, position(-23.55));
+
+    const joao = client(couple.joao.token);
+    const replayed = nextEvent<SosAlert>(joao, SOCKET_EVENTS.sosTrigger);
+    await opened(joao);
+
+    expect((await replayed).status).toBe('active');
+    expect((await replayed).latitude).toBe(-23.55);
   });
 
   it('recusa payload fora do formato', async () => {

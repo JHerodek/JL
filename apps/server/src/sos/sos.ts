@@ -30,6 +30,20 @@ function toAlert(row: AlertRow): SosAlert {
 const SELECT_ALERT = `SELECT id, user_id AS userId, status, latitude, longitude,
   accuracy_m AS accuracyM, taken_at AS takenAt FROM sos_alerts`;
 
+/**
+ * Alertas ativos do parceiro. Quem conecta depois do disparo (app fechado, por exemplo) recebe
+ * esses alertas, para a tela de alerta abrir mesmo assim.
+ */
+export function activeAlertsOfPartner(
+  db: Database,
+  input: { coupleId: string; userId: string },
+): SosAlert[] {
+  const rows = db
+    .prepare(`${SELECT_ALERT} WHERE couple_id = ? AND user_id <> ? AND status = 'active'`)
+    .all(input.coupleId, input.userId) as AlertRow[];
+  return rows.map(toAlert);
+}
+
 /** Alerta ativo da pessoa, se houver. */
 export function activeAlertOf(db: Database, userId: string): SosAlert | undefined {
   const row = db.prepare(`${SELECT_ALERT} WHERE user_id = ? AND status = 'active'`).get(userId) as

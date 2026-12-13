@@ -41,6 +41,17 @@ export const strings = {
     empty: 'Ainda sem posição. Ela aparece quando os dois compartilham a localização.',
     attribution: '© OpenStreetMap',
   },
+  sosAlert: {
+    title: 'SOS do seu parceiro',
+    startedAt: 'Disparado às',
+    updatedAt: 'Posição atualizada às',
+    ended: 'Seu parceiro tocou em "Estou bem". O alerta foi encerrado.',
+    close: 'Fechar',
+    dndHint:
+      'Para o alarme tocar mesmo no Não Perturbe, libere o acesso ao Não Perturbe nas configurações do aparelho.',
+    dndButton: 'Permitir alarme no Não Perturbe',
+    channelName: 'Alarme de SOS',
+  },
   sos: {
     button: 'SOS',
     hint: 'Segure por 2 segundos para enviar o alerta de SOS',

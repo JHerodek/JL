@@ -77,6 +77,25 @@ describe('createFcmSender', () => {
     });
   });
 
+  it('o aviso de SOS vai para o canal de alarme, com prioridade alta', async () => {
+    const fake = fakeFetch(ok);
+    const sender = createFcmSender({ serviceAccount, fetchImpl: fake.fetchImpl });
+
+    await sender.send({
+      token: 'token-ficticio-do-aparelho',
+      title: 'LJ',
+      body: 'Alerta de SOS',
+      channelId: 'sos-alarm',
+    });
+
+    const send = fake.calls.find((call) => call.url.includes('messages:send'));
+    const body = JSON.parse(String(send?.init?.body));
+    expect(body.message.android).toEqual({
+      priority: 'HIGH',
+      notification: { channel_id: 'sos-alarm' },
+    });
+  });
+
   it('reaproveita o token de acesso até perto de vencer', async () => {
     let clock = 0;
     const fake = fakeFetch(ok);
