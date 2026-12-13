@@ -66,7 +66,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
 
 ### P1
 
-- [ ] **C-T07** — Desenho: o estado do servidor substitui o local ao reconectar (P1, confirmado, depende de: nenhuma)
+- [x] **C-T07** — Desenho: o estado do servidor substitui o local ao reconectar (P1, confirmado, depende de: nenhuma)
   - Problema: em `apps/mobile/app/(tabs)/drawing.tsx`, o handler de `drawing:state` faz `setStrokes((current) => mergeStrokes(current, incoming))`.
   - Cenário: o parceiro limpa o desenho enquanto estou offline; ao reconectar, meus traços antigos continuam na tela e no widget.
   - Correção: no `drawing:state`, substitua: `setStrokes(incoming)`. Se houver traço ainda sendo desenhado (no `StrokeBatcher`), mantenha só ele por cima. Atualize o widget com o estado novo.
