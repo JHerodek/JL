@@ -58,7 +58,7 @@ Ao executar uma destas tarefas `C-Txx`, aplique também o complemento abaixo. El
     - No app: `applyIncomingSos` aceita o evento `'state'`. Se o estado for `ringing` e o id do alerta não estiver na lista, vira `ended`. Se o estado for `none` e houver alerta na lista (de outra pessoa), vira `ringing`. Continue ignorando alertas do próprio usuário (C-T01). `useSosReceiver` passa a ouvir `sos:state`.
   - Teste: `gateway.test.ts`: conexão sem alerta recebe `sos:state` com lista vazia; com alerta ativo do parceiro, recebe a lista com ele. `incoming-sos.test.ts`: `ringing` + estado vazio vira `ended`; `none` + alerta vira `ringing`; alerta próprio é ignorado.
 
-- [ ] **R-T05** — SOS: o alarme não fura o Não Perturbe (P0, confirmado, depende de: nenhuma)
+- [x] **R-T05** — SOS: o alarme não fura o Não Perturbe (P0, confirmado, depende de: nenhuma)
   - Problema: `apps/mobile/app.config.ts` não declara `android.permission.ACCESS_NOTIFICATION_POLICY`, e nenhum pacote instalado a declara. Sem ela, o Android não lista o LJ em "Acesso ao Não Perturbe", então `openDndAccessSettings` (`apps/mobile/src/sos/dnd-access.ts`) abre uma lista sem o app, e o `bypassDnd` do canal de alarme nunca vale. Fere a decisão da F5-T06.
   - Correção: em `app.config.ts`, `android.permissions: ['android.permission.ACCESS_NOTIFICATION_POLICY']`. Não remova as permissões que os plugins já acrescentam.
   - Teste: teste de `app.config.ts`: a permissão está na lista.

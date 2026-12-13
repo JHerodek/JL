@@ -45,3 +45,19 @@ describe('app.config: chave do Google Maps no Android', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('GOOGLE_MAPS_ANDROID_API_KEY'));
   });
 });
+
+describe('app.config: permissões Android', () => {
+  it('declara o acesso ao Não Perturbe, para o alarme de SOS furar o modo', () => {
+    const config = build();
+
+    expect(config.android?.permissions).toContain('android.permission.ACCESS_NOTIFICATION_POLICY');
+  });
+
+  it('mantém o plugin do expo-location, que acrescenta as próprias permissões', () => {
+    const plugins = build().plugins ?? [];
+
+    expect(plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-location')).toBe(
+      true,
+    );
+  });
+});
