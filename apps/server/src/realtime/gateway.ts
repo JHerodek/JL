@@ -10,6 +10,8 @@ import {
   sendDrawingStrokesPayloadSchema,
   sendMessagePayloadSchema,
   sendVaultMessagePayloadSchema,
+  sosPositionPayloadSchema,
+  sosResolvePayloadSchema,
 } from '@lj/shared';
 
 import { authenticateToken, type AuthContext } from '../auth/auth.js';
@@ -19,6 +21,7 @@ import { notifyPartner, type PushKind } from '../push/notify.js';
 import { sendVaultMessage } from '../vault/vault.js';
 import { addStrokes, clearDrawing, listStrokes } from '../drawing/drawing.js';
 import { listLocations, saveLocation } from '../location/location.js';
+import { resolveSos, triggerSos, updateSosLocation } from '../sos/sos.js';
 import type { PushSender } from '../push/fcm.js';
 
 declare module 'socket.io' {
@@ -91,6 +94,80 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
           });
           socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.locationUpdate, entry);
           return entry;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosTrigger, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosPositionPayloadSchema,
+        payload,
+        (data, auth) => {
+          const result = triggerSos(db, {
+            coupleId: auth.coupleId,
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          const room = socket.to(coupleRoom(auth.coupleId));
+          if (result.created) {
+            room.emit(SOCKET_EVENTS.sosTrigger, result.alert);
+            if (options.push) {
+              // Aviso de emergência: texto fixo, sem quem enviou nem coordenadas.
+              void notifyPartner({
+                db,
+                sender: options.push,
+                coupleId: auth.coupleId,
+                senderId: auth.userId,
+                senderName: auth.name,
+                kind: 'text',
+                body: SOS_PUSH_BODY,
+                logError: (message) => logError(message, undefined),
+              }).catch((error: unknown) => logError('falha ao montar notificação push', error));
+            }
+          } else {
+            room.emit(SOCKET_EVENTS.sosLocation, result.alert);
+          }
+          return result.alert;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosLocation, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosPositionPayloadSchema,
+        payload,
+        (data, auth) => {
+          const alert = updateSosLocation(db, {
+            userId: auth.userId,
+            payload: data,
+            now: options.now(),
+          });
+          socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosLocation, alert);
+          return alert;
+        },
+        logError,
+      );
+    });
+
+    socket.on(SOCKET_EVENTS.sosResolve, (payload: unknown, ack?: unknown) => {
+      handle(
+        socket,
+        ack,
+        sosResolvePayloadSchema,
+        payload,
+        (_data, auth) => {
+          const result = resolveSos(db, { userId: auth.userId, now: options.now() });
+          if (result?.changed) {
+            socket.to(coupleRoom(auth.coupleId)).emit(SOCKET_EVENTS.sosResolve, result.alert);
+          }
+          return { resolved: result?.changed ?? false };
         },
         logError,
       );
@@ -235,6 +312,9 @@ export function attachGateway(httpServer: HttpServer, options: GatewayOptions): 
 
   return io;
 }
+
+/** Texto do aviso de SOS. Fixo: não mostra quem enviou nem a posição. */
+const SOS_PUSH_BODY = 'Alerta de SOS: seu parceiro precisa de você.';
 
 /** Tipo do aviso: texto quando não há mídia. */
 function pushKindOf(mediaKind: 'image' | 'audio' | 'video' | null): PushKind {
