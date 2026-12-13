@@ -1,11 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import type { Database } from 'better-sqlite3';
+import type { Readable } from 'node:stream';
 import { mediaKindSchema } from '@lj/shared';
 import { z } from 'zod';
 
 import { AppError } from '../auth/errors.js';
 import { requireAuth } from '../auth/auth.js';
-import { readVaultMedia, storeVaultMedia, VAULT_MEDIA_MAX_BYTES } from './media.js';
+import {
+  openVaultMedia,
+  storeVaultMedia,
+  vaultMediaMaxBytes,
+  VAULT_MEDIA_MAX_BYTES,
+} from './media.js';
 
 export interface VaultMediaRouteOptions {
   db: Database;
@@ -14,6 +20,10 @@ export interface VaultMediaRouteOptions {
 }
 
 const idParams = z.uuid();
+
+function isReadable(value: unknown): value is Readable {
+  return typeof (value as Readable | undefined)?.pipe === 'function';
+}
 
 /** Tipo informado pelo app na rota de envio: define o limite de tamanho (foto, áudio ou vídeo). */
 const uploadQuerySchema = z.object({ kind: mediaKindSchema.default('image') });
@@ -31,10 +41,11 @@ export function registerVaultMediaRoutes(
 
   app.register(
     async (api) => {
+      // O corpo chega como stream e é gravado sem juntar tudo na memória (storeVaultMedia conta os bytes).
       api.addContentTypeParser(
         'application/octet-stream',
-        { parseAs: 'buffer', bodyLimit: VAULT_MEDIA_MAX_BYTES },
-        (_request, body, done) => done(null, body),
+        { bodyLimit: VAULT_MEDIA_MAX_BYTES },
+        (_request, payload, done) => done(null, payload),
       );
 
       api.post('/vault/media', { preHandler: requireAuth(db) }, async (request, reply) => {
@@ -42,14 +53,20 @@ export function registerVaultMediaRoutes(
         if (!auth) {
           throw new AppError(401, 'UNAUTHORIZED', 'Autenticação necessária.');
         }
-        if (!Buffer.isBuffer(request.body)) {
+        if (!isReadable(request.body)) {
           throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envie bytes cifrados.');
         }
         const query = uploadQuerySchema.safeParse(request.query);
         if (!query.success) {
           throw new AppError(400, 'VALIDATION_ERROR', 'Tipo de mídia inválido.');
         }
-        const stored = storeVaultMedia(db, {
+        // Tamanho declarado acima do limite: recusa sem ler o corpo. Sem declaração, o contador
+        // de storeVaultMedia interrompe a cópia no limite.
+        const declared = Number(request.headers['content-length']);
+        if (Number.isFinite(declared) && declared > vaultMediaMaxBytes(query.data.kind)) {
+          throw new AppError(413, 'PAYLOAD_TOO_LARGE', 'Arquivo grande demais.');
+        }
+        const stored = await storeVaultMedia(db, {
           mediaDir,
           coupleId: auth.coupleId,
           uploaderId: auth.userId,
@@ -70,12 +87,17 @@ export function registerVaultMediaRoutes(
         if (!id.success) {
           throw new AppError(404, 'MEDIA_NOT_FOUND', 'Mídia não encontrada.');
         }
-        const bytes = readVaultMedia(db, { mediaDir, coupleId: auth.coupleId, id: id.data });
+        const { stream, sizeBytes } = openVaultMedia(db, {
+          mediaDir,
+          coupleId: auth.coupleId,
+          id: id.data,
+        });
         reply
           .header('Content-Type', 'application/octet-stream')
+          .header('Content-Length', sizeBytes)
           .header('Cache-Control', 'private, no-store')
           .header('X-Content-Type-Options', 'nosniff');
-        return bytes;
+        return stream;
       });
     },
     { prefix: '/api/v1' },
