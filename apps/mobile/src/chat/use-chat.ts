@@ -4,6 +4,7 @@ import { createApiClient } from '../api/client';
 import { createEndpoints } from '../api/endpoints';
 import { API_URL } from '../config';
 import { useSession } from '../auth/session';
+import { localFileExists } from '../media/local-file';
 import { uploadMedia } from '../media/upload';
 import { Outbox, type LocalMedia } from '../outbox/outbox';
 import { createOutboxStorage } from '../outbox/storage';
@@ -39,7 +40,12 @@ export function useChat(): ChatHandle {
     const outbox = new Outbox({
       store: createOutboxStorage(userId),
       send: (item) =>
-        sendOverSocket(socket, item, (media) => uploadMedia({ baseUrl, token, media })),
+        sendOverSocket(
+          socket,
+          item,
+          (media) => uploadMedia({ baseUrl, token, media }),
+          localFileExists,
+        ),
       newId,
     });
     const next = new ChatController({

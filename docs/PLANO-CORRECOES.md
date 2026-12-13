@@ -77,7 +77,7 @@ Prioridade: P0 impede uma função essencial ou fere a privacidade; P1 faz uma f
   - Correção: espelhe o chat (`apps/mobile/src/chat/chat-controller.ts`, `syncAfterLast` e a paginação de `loadLatest`): no `connect`, busque com `after=<id da última mensagem>` até não vir mais nada; ao rolar para cima, carregue as anteriores. Tudo continua cifrado até a decifração no aparelho.
   - Teste: com API falsa, reconectar busca com `after` e junta sem duplicar; mais de 50 mensagens aparecem com paginação.
 
-- [ ] **C-T09** — Chat: fila de envio não pode parar para sempre (P1, depende de: nenhuma)
+- [x] **C-T09** — Chat: fila de envio não pode parar para sempre (P1, depende de: nenhuma)
   - Problema 1: em `apps/mobile/src/outbox/outbox.ts`, um resultado `retry` (timeout do ack, 5xx, upload falho) encerra o `flush` e nada agenda nova tentativa.
   - Problema 2: a fila guarda a URI do cache do arquivo de mídia. Se o arquivo sumir, o upload (`apps/mobile/src/media/upload.ts`) dá sempre `retry`, e o primeiro item bloqueia todos os seguintes.
   - Correção: depois de um `retry`, agende novo `flush` com backoff (ex.: 2 s, 4 s, 8 s... até 60 s), cancelado ao desmontar ou ao reconectar. Antes do upload, se o arquivo não existir, trate como `rejected` (a mensagem sai da fila e aparece como falha na tela).

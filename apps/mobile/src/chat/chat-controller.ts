@@ -71,6 +71,7 @@ export class ChatController {
   /** Desliga o socket ao sair da tela. Não é reutilizável: abra outro controlador. */
   stop(): void {
     this.started = false;
+    this.deps.outbox.cancelRetries();
     this.deps.socket.disconnect();
   }
 

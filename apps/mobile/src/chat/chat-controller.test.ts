@@ -101,6 +101,8 @@ function setup(options: { history?: Message[]; connected?: boolean } = {}) {
     newId: () => randomUUID(),
     now: () => T0,
     send: (item) => sendOverSocket(realtime, item),
+    // Sem temporizador real: as novas tentativas dos testes não ficam vivas depois do teste.
+    schedule: () => () => undefined,
   });
 
   const controller = new ChatController({ userId: ME, socket: realtime, outbox, listMessages });

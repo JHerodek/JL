@@ -1,5 +1,18 @@
-import { Outbox, type OutboxItem, type OutboxStore, type SendResult } from './outbox';
+import {
+  Outbox,
+  type OutboxItem,
+  type OutboxOptions,
+  type OutboxStore,
+  type SendResult,
+} from './outbox';
 import type { Message } from '@lj/shared';
+
+/** Sem temporizador real: as novas tentativas dos testes não ficam vivas depois do teste. */
+const noSchedule = () => () => undefined;
+
+function makeOutbox(options: OutboxOptions): Outbox {
+  return new Outbox({ schedule: noSchedule, ...options });
+}
 
 function memoryStore(initial: OutboxItem[] = []): OutboxStore & { items: OutboxItem[] } {
   const holder = { items: [...initial] };
@@ -34,7 +47,7 @@ function idSequence(): () => string {
 
 describe('Outbox (fila offline)', () => {
   it('guarda as mensagens na ordem em que foram escritas', async () => {
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store: memoryStore(),
       send: async () => ({ kind: 'retry' }),
       newId: idSequence(),
@@ -50,7 +63,7 @@ describe('Outbox (fila offline)', () => {
   it('envia na ordem e tira da fila as confirmadas', async () => {
     const sent: string[] = [];
     const confirmed: string[] = [];
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store: memoryStore(),
       newId: idSequence(),
       send: async (item): Promise<SendResult> => {
@@ -70,7 +83,7 @@ describe('Outbox (fila offline)', () => {
 
   it('para no primeiro erro de rede e mantém a ordem dos que faltam', async () => {
     const attempts: string[] = [];
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store: memoryStore(),
       newId: idSequence(),
       send: async (item): Promise<SendResult> => {
@@ -93,7 +106,7 @@ describe('Outbox (fila offline)', () => {
 
   it('descarta mensagem recusada em definitivo e segue com as próximas', async () => {
     const rejected: string[] = [];
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store: memoryStore(),
       newId: idSequence(),
       send: async (item): Promise<SendResult> =>
@@ -112,14 +125,14 @@ describe('Outbox (fila offline)', () => {
 
   it('persiste a fila e a recupera depois de reiniciar o app', async () => {
     const store = memoryStore();
-    const first = new Outbox({
+    const first = makeOutbox({
       store,
       newId: idSequence(),
       send: async () => ({ kind: 'retry' }),
     });
     await first.enqueue('ficou pendente');
 
-    const afterRestart = new Outbox({
+    const afterRestart = makeOutbox({
       store,
       newId: idSequence(),
       send: async (item) => ({ kind: 'sent', message: fakeMessage(item.id, item.text) }),
@@ -134,7 +147,7 @@ describe('Outbox (fila offline)', () => {
   it('não envia em paralelo: um flush enquanto outro roda espera o mesmo envio', async () => {
     let calls = 0;
     let release: (() => void) | undefined;
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store: memoryStore(),
       newId: idSequence(),
       send: (item) => {
@@ -158,7 +171,7 @@ describe('Outbox (fila offline)', () => {
 
   it('guarda o patch do retry (ex.: id da foto já enviada) antes de tentar de novo', async () => {
     const store = memoryStore();
-    const outbox = new Outbox({
+    const outbox = makeOutbox({
       store,
       send: async () => ({ kind: 'retry', patch: { mediaId: 'media-1' } }),
       newId: idSequence(),
@@ -175,5 +188,164 @@ describe('Outbox (fila offline)', () => {
     expect(outbox.pending()[0]?.mediaId).toBe('media-1');
     expect(store.items[0]?.mediaId).toBe('media-1');
     expect(outbox.pending()[0]?.media?.uri).toBe('file:///f.jpg');
+  });
+});
+
+/** Agendador manual: a espera fica registrada e só roda quando o teste disparar. */
+function manualScheduler() {
+  const timers: Array<{
+    run: () => void;
+    delayMs: number;
+    state: 'waiting' | 'fired' | 'cancelled';
+  }> = [];
+  return {
+    schedule: (run: () => void, delayMs: number) => {
+      const timer = { run, delayMs, state: 'waiting' as 'waiting' | 'fired' | 'cancelled' };
+      timers.push(timer);
+      return () => {
+        if (timer.state === 'waiting') {
+          timer.state = 'cancelled';
+        }
+      };
+    },
+    delays: () =>
+      timers.filter((timer) => timer.state !== 'cancelled').map((timer) => timer.delayMs),
+    waiting: () => timers.filter((timer) => timer.state === 'waiting').length,
+    fireNext: async () => {
+      const timer = timers.find((item) => item.state === 'waiting');
+      if (!timer) {
+        throw new Error('nenhuma tentativa agendada');
+      }
+      timer.state = 'fired';
+      timer.run();
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+  };
+}
+
+describe('Outbox: tentativa que falha não trava a fila', () => {
+  it('um retry agenda nova tentativa com espera crescente e envia quando o servidor responde', async () => {
+    const scheduler = manualScheduler();
+    const sent: string[] = [];
+    let attempts = 0;
+    const outbox = makeOutbox({
+      store: memoryStore(),
+      newId: idSequence(),
+      schedule: scheduler.schedule,
+      send: async (item): Promise<SendResult> => {
+        attempts += 1;
+        if (attempts < 3) {
+          return { kind: 'retry' };
+        }
+        return { kind: 'sent', message: fakeMessage(item.id, item.text) };
+      },
+    });
+    await outbox.enqueue('oi');
+
+    await outbox.flush({ onSent: (message) => sent.push(message.text) });
+    expect(attempts).toBe(1);
+    expect(scheduler.delays()).toEqual([2_000]);
+
+    await scheduler.fireNext();
+    expect(attempts).toBe(2);
+    expect(scheduler.delays()).toEqual([2_000, 4_000]);
+
+    await scheduler.fireNext();
+    expect(attempts).toBe(3);
+    expect(sent).toEqual(['oi']);
+    expect(outbox.pending()).toEqual([]);
+    expect(scheduler.waiting()).toBe(0);
+  });
+
+  it('a espera para de crescer no teto de 60 s', async () => {
+    const scheduler = manualScheduler();
+    const outbox = makeOutbox({
+      store: memoryStore(),
+      newId: idSequence(),
+      schedule: scheduler.schedule,
+      send: async (): Promise<SendResult> => ({ kind: 'retry' }),
+    });
+    await outbox.enqueue('oi');
+
+    await outbox.flush();
+    for (let index = 0; index < 8; index += 1) {
+      await scheduler.fireNext();
+    }
+
+    expect(scheduler.delays().at(-1)).toBe(60_000);
+    expect(Math.max(...scheduler.delays())).toBe(60_000);
+  });
+
+  it('cancelRetries tira a tentativa agendada (ao sair da tela)', async () => {
+    const scheduler = manualScheduler();
+    let attempts = 0;
+    const outbox = makeOutbox({
+      store: memoryStore(),
+      newId: idSequence(),
+      schedule: scheduler.schedule,
+      send: async (): Promise<SendResult> => {
+        attempts += 1;
+        return { kind: 'retry' };
+      },
+    });
+    await outbox.enqueue('oi');
+    await outbox.flush();
+
+    outbox.cancelRetries();
+
+    expect(scheduler.waiting()).toBe(0);
+    expect(attempts).toBe(1);
+  });
+
+  it('ao reconectar, um flush envia já e cancela a tentativa agendada', async () => {
+    const scheduler = manualScheduler();
+    const sent: string[] = [];
+    let attempts = 0;
+    const outbox = makeOutbox({
+      store: memoryStore(),
+      newId: idSequence(),
+      schedule: scheduler.schedule,
+      send: async (item): Promise<SendResult> => {
+        attempts += 1;
+        if (attempts === 1) {
+          return { kind: 'retry' };
+        }
+        return { kind: 'sent', message: fakeMessage(item.id, item.text) };
+      },
+    });
+    await outbox.enqueue('oi');
+    await outbox.flush();
+    expect(scheduler.waiting()).toBe(1);
+
+    await outbox.flush({ onSent: (message) => sent.push(message.text) });
+
+    expect(sent).toEqual(['oi']);
+    expect(scheduler.waiting()).toBe(0);
+  });
+
+  it('uma recusa definitiva sai da fila e a próxima mensagem é enviada', async () => {
+    const sent: string[] = [];
+    const rejected: string[] = [];
+    const outbox = makeOutbox({
+      store: memoryStore(),
+      newId: idSequence(),
+      send: async (item): Promise<SendResult> => {
+        if (item.text === 'arquivo sumiu') {
+          return { kind: 'rejected' };
+        }
+        return { kind: 'sent', message: fakeMessage(item.id, item.text) };
+      },
+    });
+    await outbox.enqueue('arquivo sumiu');
+    await outbox.enqueue('depois');
+
+    await outbox.flush({
+      onSent: (message) => sent.push(message.text),
+      onRejected: (item) => rejected.push(item.text),
+    });
+
+    expect(rejected).toEqual(['arquivo sumiu']);
+    expect(sent).toEqual(['depois']);
+    expect(outbox.pending()).toEqual([]);
   });
 });
