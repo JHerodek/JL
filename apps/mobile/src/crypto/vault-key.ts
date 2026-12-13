@@ -1,4 +1,5 @@
 import type { SodiumCore } from './cipher';
+import { decodeKeyPayload } from './key-exchange';
 import { createVaultKeyStore, type SecretStore } from './key-store';
 
 /**
@@ -26,4 +27,21 @@ export async function replaceVaultKey(
   key: Uint8Array,
 ): Promise<void> {
   await createVaultKeyStore(store, sodium).save(key);
+}
+
+/**
+ * Lê o texto de um QR escaneado e, se for uma chave válida, troca a chave guardada.
+ * Devolve false para QR de outro formato, sem alterar nada.
+ */
+export async function acceptScannedVaultKey(
+  store: SecretStore,
+  sodium: SodiumCore,
+  text: string,
+): Promise<boolean> {
+  const key = decodeKeyPayload(sodium, text);
+  if (!key) {
+    return false;
+  }
+  await replaceVaultKey(store, sodium, key);
+  return true;
 }

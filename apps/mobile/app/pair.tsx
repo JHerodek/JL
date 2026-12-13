@@ -8,6 +8,12 @@ import { userMessage } from '../src/api/errors';
 import { API_URL } from '../src/config';
 import { useSession } from '../src/auth/session';
 import { strings } from '../src/strings';
+import { KeyQrCode } from '../src/crypto/KeyQrCode';
+import { KeyScanner } from '../src/crypto/KeyScanner';
+import { expoSecretStore } from '../src/crypto/expo-secret-store';
+import { encodeKeyPayload } from '../src/crypto/key-exchange';
+import { acceptScannedVaultKey, loadOrCreateVaultKey } from '../src/crypto/vault-key';
+import { loadSodium } from '../src/crypto/vault-sodium';
 
 type Mode = 'create' | 'join';
 
@@ -23,6 +29,8 @@ export default function PairScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
+  const [vaultQr, setVaultQr] = useState<string | null>(null);
+  const [awaitingKey, setAwaitingKey] = useState(false);
 
   const endpoints = createEndpoints(
     createApiClient({ baseUrl: API_URL(), getToken: async () => null }),
@@ -34,6 +42,9 @@ export default function PairScreen() {
     try {
       const result = await endpoints.startPairing({ name: name.trim() });
       await signInWithToken(result.token);
+      const sodium = await loadSodium();
+      const key = await loadOrCreateVaultKey(expoSecretStore, sodium);
+      setVaultQr(encodeKeyPayload(sodium, key));
       setCreatedCode(result.pairingCode);
     } catch (caught) {
       setError(userMessage(caught));
@@ -48,12 +59,29 @@ export default function PairScreen() {
     try {
       const result = await endpoints.joinPairing({ code: code.trim(), name: name.trim() });
       await signInWithToken(result.token);
-      router.replace('/(tabs)/chat');
+      setAwaitingKey(true);
     } catch (caught) {
       setError(userMessage(caught));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleScannedKey(text: string): Promise<boolean> {
+    const sodium = await loadSodium();
+    const accepted = await acceptScannedVaultKey(expoSecretStore, sodium, text);
+    if (accepted) {
+      router.replace('/(tabs)/chat');
+    }
+    return accepted;
+  }
+
+  if (awaitingKey) {
+    return (
+      <View style={styles.container}>
+        <KeyScanner onScan={handleScannedKey} />
+      </View>
+    );
   }
 
   if (createdCode) {
@@ -64,6 +92,7 @@ export default function PairScreen() {
           {createdCode}
         </Text>
         <Text style={styles.hint}>{strings.pair.codeHint}</Text>
+        {vaultQr ? <KeyQrCode value={vaultQr} /> : null}
         <Pressable
           accessibilityRole="button"
           style={styles.button}

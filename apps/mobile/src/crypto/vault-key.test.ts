@@ -3,7 +3,7 @@ import sodium from 'libsodium-wrappers';
 import type { SodiumCore } from './cipher';
 import { decodeKeyPayload, encodeKeyPayload, KEY_QR_PREFIX } from './key-exchange';
 import { VAULT_KEY_NAME, type SecretStore } from './key-store';
-import { loadOrCreateVaultKey, replaceVaultKey } from './vault-key';
+import { acceptScannedVaultKey, loadOrCreateVaultKey, replaceVaultKey } from './vault-key';
 
 let core: SodiumCore;
 
@@ -77,5 +77,27 @@ describe('QR de troca de chave', () => {
 
   it('não gera QR com chave de tamanho errado', () => {
     expect(() => encodeKeyPayload(core, core.randombytes_buf(16))).toThrow();
+  });
+});
+
+describe('leitura do QR no pareamento', () => {
+  it('aceita a chave do QR do outro celular e guarda', async () => {
+    const store = memoryStore();
+    const other = core.randombytes_buf(32);
+
+    const accepted = await acceptScannedVaultKey(store, core, encodeKeyPayload(core, other));
+
+    expect(accepted).toBe(true);
+    expect(await loadOrCreateVaultKey(store, core)).toEqual(other);
+  });
+
+  it('recusa QR inválido sem trocar a chave guardada', async () => {
+    const store = memoryStore();
+    const current = await loadOrCreateVaultKey(store, core);
+
+    const accepted = await acceptScannedVaultKey(store, core, 'https://exemplo.invalido');
+
+    expect(accepted).toBe(false);
+    expect(await loadOrCreateVaultKey(store, core)).toEqual(current);
   });
 });

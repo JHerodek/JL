@@ -5,8 +5,8 @@ import { Button, Text, View } from 'react-native';
 import { strings } from '../strings';
 
 type ScannerProps = {
-  /** Recebe o texto lido. Devolve true se for uma chave válida; false faz a tela pedir de novo. */
-  onScan: (text: string) => boolean;
+  /** Recebe o texto lido. Resolve true se for uma chave válida; false faz a tela pedir de novo. */
+  onScan: (text: string) => Promise<boolean>;
 };
 
 /** Lê o QR do outro celular com a câmera. Só aceita o formato da chave (validado por onScan). */
@@ -42,9 +42,11 @@ export function KeyScanner({ onScan }: ScannerProps) {
           done
             ? undefined
             : ({ data }) => {
-                const accepted = onScan(data);
-                setInvalid(!accepted);
-                setDone(accepted);
+                setDone(true);
+                void onScan(data).then((accepted) => {
+                  setInvalid(!accepted);
+                  setDone(accepted);
+                });
               }
         }
       />
