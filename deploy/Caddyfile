@@ -1,0 +1,10 @@
+# HTTPS automático para o domínio em LJ_DOMAIN (vem de deploy/.env).
+# O Caddy obtém o certificado sozinho; precisa das portas 80 e 443 abertas e do DNS apontando para a máquina.
+{$LJ_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy server:3000
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+}
